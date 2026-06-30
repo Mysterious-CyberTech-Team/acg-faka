@@ -1,0 +1,5 @@
+kehu目录下send_reg_code.php文件需要改
+$smtp_user   = '你的qq@qq.com';    // 换成你自己的 QQ 邮箱
+$smtp_pass   = '授权码';   // 你刚才生成的授权码
+$from_name   = '游戏代练平台';       // 发件人名字
+

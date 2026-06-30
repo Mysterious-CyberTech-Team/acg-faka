@@ -1,0 +1,30 @@
+<?php
+/**
+ * 简墨 @ 1460577994
+ * 能跑就行，别嫌丑
+ * 用着不爽就来骂，别偷偷改完装没看见
+ * 群: 422637757
+ */
+require '../config.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
+$user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
+$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
+$name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
+
+if (empty($user) || empty($pass) || empty($appid) || empty($name)) {
+    jsonReturn(400, '请填写完整信息');
+}
+
+$dev = verifyDeveloper($user, $pass);
+verifyApiOwner($user, $appid);
+
+$db = getDB();
+
+$stmt = $db->prepare('UPDATE api_list SET name = ? WHERE appid = ? AND user = ?');
+$stmt->execute([$name, $appid, $user]);
+
+addLog('修改API名称', "开发者 {$user} 修改API {$appid} 名称为 {$name}");
+jsonReturn(200, '修改成功');

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简墨 API 开放平台 - 让接口开发更简单</title>
+  <meta name="description" content="简墨 API 开放平台：一站式 API 管理、用户体系、商城、签到、反馈、聊天、盲盒等全功能后端服务，开箱即用。">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,5 90,28 90,72 50,95 10,72 10,28' fill='%2368a063'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='bold'%3E墨%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- ===== 顶部导航 ===== -->
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <span class="logo">墨</span>
+        <span>简墨<small>API 开放平台</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="菜单">☰</button>
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html" class="active">首页</a>
+        <a href="#features">功能</a>
+        <a href="#quickstart">快速开始</a>
+        <a href="dev.html">开发者中心</a>
+        <a href="admin.html">管理后台</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hex">墨</div>
+      <h1>简墨 API 开放平台</h1>
+      <p class="lead">一套开箱即用的后端接口体系 —— 涵盖用户登录注册、签到商城、反馈聊天、盲盒投票、卡密支付与在线统计。开发者只需创建应用、拿到 AppID，即可接入全部能力。</p>
+      <div class="hero-actions">
+        <a href="dev.html" class="btn btn-green btn-lg">立即开始开发 →</a>
+        <a href="#quickstart" class="btn btn-dark btn-lg">查看接入文档</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num" data-count="12">12+</div><div class="label">功能模块</div></div>
+        <div class="hero-stat"><div class="num" data-count="60">60+</div><div class="label">接口端点</div></div>
+        <div class="hero-stat"><div class="num" data-count="100">100%</div><div class="label">开源可对接</div></div>
+        <div class="hero-stat"><div class="num" data-count="0">0</div><div class="label">前端开发度</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 功能特性 ===== -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="center mb-2">
+        <h2>全栈能力，一站集成</h2>
+        <p class="text-muted">从用户体系到内容运营，简墨为你的应用提供完整的后端支撑</p>
+      </div>
+      <div class="feature-grid mt-3">
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">🔑</div>
+          <h3>登录注册体系</h3>
+          <p>账号密码注册、邮箱验证码、卡密激活、密码找回，支持注册赠送金币与 VIP 时长。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">📦</div>
+          <h3>API 应用管理</h3>
+          <p>每位开发者可创建多个应用，独立 AppID 与 SecretKey，独立配置与统计数据。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">🛒</div>
+          <h3>商城与精品</h3>
+          <p>内置商城系统，支持商品上架、库存、销量；精品推荐市场供开发者共享资源。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">📅</div>
+          <h3>签到与卡密</h3>
+          <p>每日签到领金币，卡密生成与兑换，金币转账与手续费配置，完整的虚拟经济闭环。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">💬</div>
+          <h3>聊天与反馈</h3>
+          <p>私聊、AI 回复词库、社区反馈工单系统，应用内沟通无需自建后端。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">🎁</div>
+          <h3>盲盒与投票</h3>
+          <p>盲盒抽奖玩法、社区投票功能、文件托管、论坛模块，丰富的运营工具开箱即用。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>数据统计</h3>
+          <p>启动次数、用户增长、在线人数、订单收入，全局与单应用维度一目了然。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">⚙️</div>
+          <h3>灵活配置</h3>
+          <p>每个功能模块可独立开关并自定义提示语，维护模式、注册赠送、转账费率随时调整。</p>
+        </div>
+        <div class="card card-hover feature-card">
+          <div class="feature-icon">🛡️</div>
+          <h3>后台管控</h3>
+          <p>管理员可管理开发者、审核资源、配置系统、查看日志、处理订单与 IMEI 黑名单。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 快速开始 ===== -->
+  <section class="section section-tight" id="quickstart" style="background:var(--bg-soft)">
+    <div class="container">
+      <div class="center mb-2">
+        <h2>三步开始接入</h2>
+        <p class="text-muted">无需从零搭建后端，注册账号即可拥有完整接口能力</p>
+      </div>
+      <div class="feature-grid mt-3">
+        <div class="card">
+          <div class="feature-icon">1</div>
+          <h3>注册开发者</h3>
+          <p>前往开发者中心，使用邮箱验证码完成注册，默认赠送 VIP 体验时长。</p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">2</div>
+          <h3>创建应用</h3>
+          <p>在控制台创建 API 应用，获取专属 AppID 与 SecretKey，开启所需功能开关。</p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">3</div>
+          <h3>调用接口</h3>
+          <p>在你的客户端中携带 AppID 调用对应接口，立即获得登录、签到、商城等全部能力。</p>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-header"><h3 style="margin:0">接口调用示例</h3><span class="badge badge-green">PHP · JSON</span></div>
+        <div class="code-block"><span class="c">// 用户登录接口示例</span><br><span class="k">POST</span> api/api_set_login.php<br><br>{<br>&nbsp;&nbsp;<span class="s">"user"</span>: <span class="s">"用户账号"</span>,<br>&nbsp;&nbsp;<span class="s">"pass"</span>: <span class="s">"用户密码"</span>,<br>&nbsp;&nbsp;<span class="s">"appid"</span>: <span class="s">"你的AppID"</span><br>}<br><br><span class="c">// 成功返回</span><br>{ <span class="s">"code"</span>: 200, <span class="s">"msg"</span>: <span class="s">"登录成功"</span>, <span class="s">"data"</span>: { ... } }</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 双入口 ===== -->
+  <section class="section">
+    <div class="container">
+      <div class="feature-grid">
+        <div class="card card-hover center" style="padding:40px">
+          <div class="feature-icon" style="margin:0 auto 16px">👨‍💻</div>
+          <h3>开发者中心</h3>
+          <p class="text-muted">注册账号、管理应用、配置功能、查看数据</p>
+          <a href="dev.html" class="btn btn-primary mt-2">进入开发者中心</a>
+        </div>
+        <div class="card card-hover center" style="padding:40px">
+          <div class="feature-icon" style="margin:0 auto 16px">🛡️</div>
+          <h3>管理后台</h3>
+          <p class="text-muted">全局统计、开发者管理、系统配置、操作日志</p>
+          <a href="admin.html" class="btn btn-dark mt-2">进入管理后台</a>
+        </div>
+        <div class="card card-hover center" style="padding:40px">
+          <div class="feature-icon" style="margin:0 auto 16px">📖</div>
+          <h3>接口文档</h3>
+          <p class="text-muted">完整的接口参数说明与返回结构参考</p>
+          <a href="dev.html#docs" class="btn btn-outline mt-2">查看文档</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 页脚 ===== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="brand"><span class="logo">墨</span><span>简墨</span></a>
+          <p>简墨 API 开放平台 —— 让每一位开发者专注产品本身，把后端交给简墨。能跑就行，别嫌丑。</p>
+        </div>
+        <div class="footer-col">
+          <h4>产品</h4>
+          <ul>
+            <li><a href="#features">功能特性</a></li>
+            <li><a href="#quickstart">快速开始</a></li>
+            <li><a href="dev.html">开发者中心</a></li>
+            <li><a href="admin.html">管理后台</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>资源</h4>
+          <ul>
+            <li><a href="dev.html#docs">接口文档</a></li>
+            <li><a href="dev.html#apis">我的应用</a></li>
+            <li><a href="dev.html#boutique">精品市场</a></li>
+            <li><a href="dev.html#source">资源广场</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>关于</h4>
+          <ul>
+            <li><a href="#">使用条款</a></li>
+            <li><a href="#">隐私政策</a></li>
+            <li><a href="#">联系群组</a></li>
+            <li><a href="#">问题反馈</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="friend-links" id="friendLinks"></div>
+      <div class="footer-bottom">
+        © 2024 简墨 API 开放平台 · 基于 PHP 后端接口构建 · UI 风格参考 Node.js 中文网
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script>
+  // ===== 安装检测: 未安装自动跳转 install.php =====
+  (function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', (window.JM_CONFIG ? JM_CONFIG.API_BASE : '') + 'check_install.php', true);
+    xhr.timeout = 5000;
+    xhr.onload = function () {
+      try {
+        var res = JSON.parse(xhr.responseText);
+        if (res && res.installed === false) {
+          window.location.href = 'install.php';
+        }
+      } catch (e) {}
+    };
+    xhr.send();
+  })();
+
+  (function () {
+    // 移动端菜单
+    var toggle = document.getElementById('navToggle');
+    var nav = document.getElementById('mainNav');
+    if (toggle) toggle.onclick = function () { nav.classList.toggle('open'); };
+
+    // 数字滚动动画
+    document.querySelectorAll('.hero-stat .num').forEach(function (el) {
+      var target = parseInt(el.getAttribute('data-count'), 10);
+      if (isNaN(target)) return;
+      var cur = 0, step = Math.max(1, Math.ceil(target / 40));
+      var t = setInterval(function () {
+        cur += step;
+        if (cur >= target) { cur = target; clearInterval(t); }
+        el.textContent = cur + (el.textContent.indexOf('+') > -1 ? '+' : (el.textContent.indexOf('%') > -1 ? '%' : ''));
+      }, 30);
+    });
+
+    // 友情链接 (来自后端公共接口, 失败则静默)
+    if (window.JM) {
+      JM.Public.friendLinks().then(function (res) {
+        var list = (res && res.data) || [];
+        var box = document.getElementById('friendLinks');
+        if (!box || !list.length) return;
+        box.innerHTML = list.map(function (l) {
+          return '<a href="' + JM.util.escAttr(l.url || l.link || '#') + '" target="_blank" rel="noopener">' + JM.util.esc(l.name || l.title || '链接') + '</a>';
+        }).join('');
+      }).catch(function () {});
+    }
+  })();
+  </script>
+</body>
+</html>

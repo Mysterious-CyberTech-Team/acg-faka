@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理后台 - 简墨 API 开放平台</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,5 90,28 90,72 50,95 10,72 10,28' fill='%23215732'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='bold'%3E墨%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- ===== 顶部导航 ===== -->
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <span class="logo" style="background:var(--green-600)">墨</span>
+        <span>简墨<small>管理后台</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="菜单">☰</button>
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">首页</a>
+        <a href="dev.html">开发者中心</a>
+        <a href="admin.html" class="active">管理后台</a>
+        <a href="#" id="navLogout" style="color:#ff9b9b">退出</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== 登录 ===== -->
+  <div id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="card">
+        <div class="auth-head">
+          <div class="auth-logo">墨</div>
+          <h1>简墨 API</h1>
+          <p>管理后台</p>
+        </div>
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label class="form-label">管理员账号</label>
+            <input class="form-control" name="user" placeholder="输入管理员账号" autocomplete="username">
+            <p class="field-msg">管理员或具有管理员权限的开发者账号</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label">管理员密码</label>
+            <div class="pwd-wrap">
+              <input class="form-control" type="password" name="pass" placeholder="输入密码" autocomplete="current-password">
+              <button type="button" class="pwd-toggle" tabindex="-1" aria-label="显示/隐藏密码">
+                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <p class="field-msg">6-30位密码</p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">登录后台</button>
+          <p class="text-muted text-sm center mt-2 mb-0">仅管理员可登录后台 · <a href="install.php" style="color:var(--green-600)">首次安装</a></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 后台 ===== -->
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="side-title">数据</div>
+      <a data-page="overview" class="active"><span class="ico">📊</span> 数据概览</a>
+      <a data-page="online"><span class="ico">📶</span> 在线人数</a>
+      <a data-page="logs"><span class="ico">📋</span> 操作日志</a>
+      <div class="side-title">用户</div>
+      <a data-page="devs"><span class="ico">👥</span> 开发者管理</a>
+      <a data-page="orders"><span class="ico">💳</span> 订单管理</a>
+      <div class="side-title">内容</div>
+      <a data-page="boutique"><span class="ico">💎</span> 精品管理</a>
+      <a data-page="example"><span class="ico">📄</span> 示例管理</a>
+      <a data-page="source"><span class="ico">🌐</span> 资源审核</a>
+      <a data-page="links"><span class="ico">🔗</span> 友情链接</a>
+      <div class="side-title">系统</div>
+      <a data-page="config"><span class="ico">⚙️</span> 系统配置</a>
+      <a data-page="update"><span class="ico">📢</span> 更新公告</a>
+      <a data-page="logout" style="color:#ff9b9b"><span class="ico">🚪</span> 退出登录</a>
+    </aside>
+    <main class="app-main" id="appMain"></main>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script>
+  // ===== 安装检测: 未安装自动跳转 install.php =====
+  (function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', (window.JM_CONFIG ? JM_CONFIG.API_BASE : '') + 'check_install.php', true);
+    xhr.timeout = 5000;
+    xhr.onload = function () {
+      try { var res = JSON.parse(xhr.responseText); if (res && res.installed === false) window.location.href = 'install.php'; } catch (e) {}
+    };
+    xhr.send();
+  })();
+  </script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>
