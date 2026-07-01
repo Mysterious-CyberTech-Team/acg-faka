@@ -421,8 +421,8 @@ table.data-table tbody tr:last-child td { border-bottom: 0; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(.96); } to { opacity: 1; transform: none; } }
 
 /* ---------- 后台布局 ---------- */
-.app-shell { min-height: calc(100vh - var(--header-h)); }
-.app-main { padding: 32px 36px; min-width: 0; background: var(--bg-base); }
+.app-shell { display: flex; flex-direction: column; min-height: calc(100vh - var(--header-h)); }
+.app-main { flex: 1; padding: 32px 36px; min-width: 0; background: var(--bg-base); }
 
 /* ---------- 侧边栏浮动面板 ---------- */
 .sidebar-backdrop {
