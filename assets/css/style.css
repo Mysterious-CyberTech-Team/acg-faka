@@ -449,7 +449,8 @@ table.data-table tbody tr:last-child td { border-bottom: 0; }
   background: var(--accent-soft); color: var(--accent-light);
   border-left-color: var(--accent);
 }
-.sidebar a .ico { width: 20px; text-align: center; }
+.sidebar a .ico { width: 20px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center; }
+.sidebar a .ico svg { width: 20px; height: 20px; display: block; }
 .sidebar .sidebar-logout { color: rgba(252, 165, 165, .7); }
 .sidebar .sidebar-logout:hover { color: #fca5a5; background: var(--danger-soft); }
 .app-main { flex: 1; padding: 32px 36px; min-width: 0; background: var(--bg-base); }
