@@ -30,15 +30,19 @@
     var t = document.getElementById('navToggle'), n = document.getElementById('mainNav');
     if (t) t.onclick = function () { n.classList.toggle('open'); };
     var sb = document.getElementById('sidebarToggle'), sd = document.querySelector('.sidebar');
-    if (sb && sd) sb.onclick = function () { sd.classList.toggle('open'); };
+    var backdrop = document.getElementById('sidebarBackdrop');
+    function openSidebar() { sd.classList.add('open'); backdrop.classList.add('open'); }
+    function closeSidebar() { sd.classList.remove('open'); backdrop.classList.remove('open'); }
+    if (sb && sd) sb.onclick = function () { sd.classList.contains('open') ? closeSidebar() : openSidebar(); };
+    if (backdrop) backdrop.onclick = closeSidebar;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sd.classList.contains('open')) closeSidebar(); });
     document.querySelectorAll('.sidebar a').forEach(function (a) {
       a.onclick = function (e) {
         e.preventDefault();
         var page = a.getAttribute('data-page');
         if (page === 'logout') { logout(); return; }
         goto(page);
-        // close mobile sidebar after nav
-        sd && sd.classList.remove('open');
+        closeSidebar();
       };
     });
   }
