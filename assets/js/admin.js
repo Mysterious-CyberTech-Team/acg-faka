@@ -17,8 +17,15 @@
     if (admin && admin.user && admin.pass) showApp();
     else showAuth();
   }
-  function showAuth() { authView.classList.remove('hidden'); appView.classList.add('hidden'); }
-  function showApp() { authView.classList.add('hidden'); appView.classList.remove('hidden'); goto('overview'); }
+  function showAuth() { authView.classList.remove('hidden'); appView.classList.add('hidden'); var st = document.getElementById('sidebarToggle'); if (st) st.style.display = 'none'; }
+  function showApp() {
+    authView.classList.add('hidden'); appView.classList.remove('hidden');
+    var sd = document.querySelector('.sidebar'), bd = document.getElementById('sidebarBackdrop');
+    if (sd) sd.classList.remove('open');
+    if (bd) bd.classList.remove('open');
+    var st = document.getElementById('sidebarToggle'); if (st) st.style.display = '';
+    goto('overview');
+  }
 
   function bindNav() {
     var t = document.getElementById('navToggle'), n = document.getElementById('mainNav');
