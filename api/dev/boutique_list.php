@@ -15,7 +15,7 @@ $db = getDB();
 
 // 如果提供了user，验证身份
 if (!empty($user)) {
-    $pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+    $pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
     if (empty($pass)) {
         jsonReturn(400, '请填写密码');
     }

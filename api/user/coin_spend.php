@@ -10,8 +10,8 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
-$num = $_REQUEST['num'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
+$num = $_POST['num'] ?? $_GET['num'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '' || $num === '') {
     jsonReturn(-1, '参数不完整');
@@ -19,19 +19,13 @@ if ($appid === '' || $user === '' || $pass === '' || $num === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 if (!is_numeric($num) || intval($num) <= 0) {
     jsonReturn(-1, '消费金额必须为正数');
     exit;
@@ -41,19 +35,15 @@ $num = intval($num);
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -73,10 +63,7 @@ if (intval($userRow['jb']) < $num) {
 
 // 扣除金币
 $newCoin = intval($userRow['jb']) - $num;
-$stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-$stmt->bind_param('is', $newCoin, $user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+$stmt->execute([$newCoin, $user]);
 addLog($appid, 'coin_spend', "用户 $user 消费了 {$num} 金币，剩余 {$newCoin} 金币");
 jsonReturn(1, '消费成功，扣除' . $num . '金币，剩余' . $newCoin . '金币');

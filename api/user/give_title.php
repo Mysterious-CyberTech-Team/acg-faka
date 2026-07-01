@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 $title_name = $_REQUEST['title_name'] ?? '';
@@ -22,8 +22,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '' |
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -40,30 +38,21 @@ if (!$ownerInfo) {
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-if ($stmt->get_result()->num_rows === 0) {
+$stmt = $db->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$stmt->close();
-
 // 检查是否已有该称号
 $titleTable = safeFilter($appid) . 'title';
-$stmt = $con->prepare("SELECT * FROM `$titleTable` WHERE `user` = ? AND `title_name` = ?");
-$stmt->bind_param('ss', $target_user, $title_name);
-if ($stmt->get_result()->num_rows > 0) {
+$stmt = $db->prepare("SELECT * FROM `$titleTable` WHERE `user` = ? AND `title_name` = ?");
+if ($stmt->rowCount() > 0) {
     jsonReturn(-1, '该用户已拥有此称号');
     exit;
 }
-$stmt->close();
-
 // 插入称号
-$stmt = $con->prepare("INSERT INTO `$titleTable` (`user`,`title_name`,`price`,`give`,`time`) VALUES (?,?,?,?,?)");
-$stmt->bind_param('ssiss', $target_user, $title_name, $title_price, $give ?? '', time());
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("INSERT INTO `$titleTable` (`user`,`title_name`,`price`,`give`,`time`) VALUES (?,?,?,?,?)");
+$stmt->execute([$target_user, $title_name, $title_price, $give ?? '', time()]);
 addLog($appid, 'give_title', "开发者 $devUser 赠送用户 $target_user 称号 $title_name");
 jsonReturn(1, '称号赠送成功');

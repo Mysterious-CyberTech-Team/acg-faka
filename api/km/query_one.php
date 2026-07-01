@@ -33,19 +33,16 @@ if ($api['secret_key'] !== $key) {
 // 构建查询条件
 if (!empty($type) && in_array($type, ['vip', 'coin'])) {
     $stmt = $db->prepare("SELECT km, type, value FROM api_km WHERE appid = ? AND type = ? AND status = 0 ORDER BY RAND() LIMIT 1");
-    $stmt->bind_param('ss', $appid, $type);
+    $stmt->execute([$appid, $type]);
 } else {
     $stmt = $db->prepare("SELECT km, type, value FROM api_km WHERE appid = ? AND status = 0 ORDER BY RAND() LIMIT 1");
-    $stmt->bind_param('s', $appid);
+    $stmt->execute([$appid]);
 }
-$stmt->execute();
-$result = $stmt->get_result();
-
-if ($result->num_rows === 0) {
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '没有可用的卡密');
 }
 
-$row = $result->fetch_assoc();
+$row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 jsonReturn(200, '获取成功', [
     'km' => $row['km'],

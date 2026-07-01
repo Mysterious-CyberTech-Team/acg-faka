@@ -55,12 +55,9 @@ if ($mySign !== $sign) {
 
 // 验证订单是否存在
 $db   = getDB();
-$stmt = $db->prepare("SELECT * FROM pay_orders WHERE order_no = ? LIMIT 1");
-$stmt->bind_param('s', $outTradeNo);
-$stmt->execute();
-$result = $stmt->get_result();
-
-if (!$order = $result->fetch_assoc()) {
+$stmt = $db->prepare("SELECT * FROM pay_order WHERE order_no = ? LIMIT 1");
+$stmt->execute([$outTradeNo]);
+if (!$order = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     addLog('system', 'pay_notify_fail', '订单不存在: ' . $outTradeNo);
     echo 'order not found';
     exit;
@@ -89,16 +86,15 @@ if ($orderMoney !== $payMoneyF) {
     exit;
 }
 
-$db->autocommit(false);
+$db->beginTransaction();
 
 try {
     // 更新订单状态
     $now = date('Y-m-d H:i:s');
-    $stmt = $db->prepare("UPDATE pay_orders SET status = 'paid', trade_no = ?, pay_type = ?, pay_money = ?, pay_time = ? WHERE order_no = ? AND status = 'pending'");
-    $stmt->bind_param('ssdss', $tradeNo, $payType, $payMoney, $now, $outTradeNo);
-    $stmt->execute();
+    $stmt = $db->prepare("UPDATE pay_order SET status = 'paid', trade_no = ?, pay_type = ?, pay_money = ?, pay_time = ? WHERE order_no = ? AND status = 'pending'");
+    $stmt->execute([$tradeNo, $payType, $payMoney, $now, $outTradeNo]);
 
-    if ($stmt->affected_rows <= 0) {
+    if ($stmt->rowCount() <= 0) {
         throw new Exception('订单状态更新失败');
     }
 
@@ -106,65 +102,16 @@ try {
     $type  = $order['type'];
     $money = floatval($order['money']);
 
-    if ($type === 'vip') {
-        // VIP加时间：根据金额计算天数
-        $days = 0;
-        if ($money >= 99) {
-            $days = 365;   // 年费
-        } elseif ($money >= 30) {
-            $days = 90;    // 季费
-        } elseif ($money >= 10) {
-            $days = 30;    // 月费
-        }
-
-        if ($days > 0) {
-            // 查询API配置中的VIP到期时间
-            $stmt = $db->prepare("SELECT * FROM apis WHERE appid = ? LIMIT 1");
-            $stmt->bind_param('s', $appid);
-            $stmt->execute();
-            $apiInfo = $stmt->get_result()->fetch_assoc();
-
-            $currentVip = $apiInfo ? $apiInfo['vip_expire'] : null;
-            $baseTime = ($currentVip && strtotime($currentVip) > time()) ? strtotime($currentVip) : time();
-            $newExpire = date('Y-m-d H:i:s', $baseTime + $days * 86400);
-
-            $stmt = $db->prepare("UPDATE apis SET vip_expire = ? WHERE appid = ?");
-            $stmt->bind_param('ss', $newExpire, $appid);
-            $stmt->execute();
-
-            addLog('system', 'pay_vip', 'VIP充值成功: ' . $appid . ' +' . $days . '天, 订单: ' . $outTradeNo);
-        }
-    } elseif ($type === 'coin') {
-        // 金币充值：1元=10金币
-        $coins = intval($money * 10);
-
-        if ($coins > 0) {
-            // 获取当前金币配置
-            $stmt = $db->prepare("SELECT * FROM apis WHERE appid = ? LIMIT 1");
-            $stmt->bind_param('s', $appid);
-            $stmt->execute();
-            $apiInfo = $stmt->get_result()->fetch_assoc();
-
-            $currentCoins = $apiInfo ? intval($apiInfo['reg_coin']) : 0;
-            $newCoins = $currentCoins + $coins;
-
-            $stmt = $db->prepare("UPDATE apis SET reg_coin = ? WHERE appid = ?");
-            $stmt->bind_param('is', $newCoins, $appid);
-            $stmt->execute();
-
-            addLog('system', 'pay_coin', '金币充值成功: ' . $appid . ' +' . $coins . '金币, 订单: ' . $outTradeNo);
-        }
-    }
+    // 支付成功记录日志
+    addLog('system', 'pay_success', '支付成功: ' . $appid . ' 订单: ' . $outTradeNo . ' 金额: ' . $money);
 
     $db->commit();
-    $db->autocommit(true);
 
     echo 'success';
     exit;
 
 } catch (Exception $e) {
     $db->rollback();
-    $db->autocommit(true);
     addLog('system', 'pay_notify_error', '处理失败: ' . $e->getMessage() . ' 订单: ' . $outTradeNo);
     echo 'fail';
     exit;

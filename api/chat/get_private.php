@@ -19,14 +19,9 @@ $db = getDB();
 
 // 获取两个用户之间的私聊记录
 $stmt = $db->prepare("SELECT * FROM api_private_msg WHERE appid = ? AND ((user_from = ? AND user_to = ?) OR (user_from = ? AND user_to = ?)) ORDER BY create_time ASC");
-$stmt->bind_param('ssssss', $appid, $user, $user2, $user2, $user);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid, $user, $user2, $user2, $user]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = $row;
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', $list);

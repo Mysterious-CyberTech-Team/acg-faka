@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS `api_list` (
   `login_msg` varchar(255) NOT NULL DEFAULT '登录功能已关闭' COMMENT '登录关闭提示',
   `reg_open` int(1) NOT NULL DEFAULT '1' COMMENT '注册功能 1开 0关',
   `reg_msg` varchar(255) NOT NULL DEFAULT '注册功能已关闭' COMMENT '注册关闭提示',
+  `yzm_open` int(1) NOT NULL DEFAULT '1' COMMENT '验证码功能 1开 0关',
+  `yzm_msg` varchar(255) NOT NULL DEFAULT '验证码功能已关闭' COMMENT '验证码关闭提示',
   `reg_gift_coin` int(11) NOT NULL DEFAULT '0' COMMENT '注册赠送金币',
   `reg_gift_vip` int(11) NOT NULL DEFAULT '0' COMMENT '注册赠送VIP天数',
   `sign_open` int(1) NOT NULL DEFAULT '1' COMMENT '签到功能 1开 0关',
@@ -630,6 +632,7 @@ INSERT INTO `system_config` (`key`, `value`, `remark`) VALUES
 ('update_link', '', '更新下载链接'),
 ('update_content', '', '更新内容'),
 ('random_sentences', '', '随机语句(逗号分隔)'),
+('yzm_open', '1', '开发者注册验证码开关 1开 0关'),
 ('pay_id', '', '支付PID'),
 ('pay_key', '', '支付密钥'),
 ('pay_url', '', '支付网关');

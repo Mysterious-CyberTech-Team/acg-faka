@@ -8,7 +8,7 @@
 require '../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -61,10 +61,7 @@ $filesize = formatSize($file['size']);
 $time = date('Y-m-d H:i:s');
 
 $stmt = $db->prepare("INSERT INTO api_file (appid, filename, filepath, filesize, status, create_time) VALUES (?, ?, ?, ?, 1, ?)");
-$stmt->bind_param('sssss', $appid, $file['name'], $filepath, $filesize, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $file['name'], $filepath, $filesize, $time]);
 addLog($user, 'file_upload', "上传文件: {$file['name']}");
 jsonReturn(200, '上传成功', [
     'filename' => $file['name'],

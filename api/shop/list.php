@@ -23,11 +23,9 @@ if (!empty($user)) {
         $api = verifyApiOwner($appid, $user);
         if ($api) {
             $stmt = $db->prepare("SELECT id, name, price, stock, sold, type, tips, discount, introduce, img, status, create_time FROM api_shop WHERE appid = ? ORDER BY id DESC");
-            $stmt->bind_param('s', $appid);
-            $stmt->execute();
-            $result = $stmt->get_result();
+            $stmt->execute([$appid]);
             $list = [];
-            while ($row = $result->fetch_assoc()) {
+            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
                 $list[] = [
                     'id' => $row['id'],
                     'name' => $row['name'],
@@ -50,11 +48,9 @@ if (!empty($user)) {
 
 // 普通用户只看上架商品
 $stmt = $db->prepare("SELECT id, name, price, stock, sold, type, tips, discount, introduce, img, create_time FROM api_shop WHERE appid = ? AND status = 1 ORDER BY id DESC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'id' => $row['id'],
         'name' => $row['name'],

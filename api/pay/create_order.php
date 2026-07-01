@@ -33,7 +33,7 @@ if ($money <= 0) {
 // 验证开发者身份
 $dev = verifyDeveloper($user, '');
 if (!$dev) {
-    $pass = isset($_POST['pass']) ? safeFilter($_POST['pass']) : '';
+    $pass = isset($_POST['pass']) ? trim($_POST['pass']) : '';
     if (empty($pass)) {
         jsonReturn(-1, '用户验证失败');
     }
@@ -86,11 +86,10 @@ $db   = getDB();
 $ip   = getRealIp();
 $time = date('Y-m-d H:i:s');
 
-$stmt = $db->prepare("INSERT INTO pay_orders (order_no, appid, user, money, type, remark, pay_url, ip, create_time, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')");
-$stmt->bind_param('sssddssss', $orderNo, $appid, $user, $money, $type, $remark, $payUrl, $ip, $time);
-$stmt->execute();
+$stmt = $db->prepare("INSERT INTO pay_order (order_no, appid, user, money, type, remark, pay_url, ip, create_time, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')");
+$stmt->execute([$orderNo, $appid, $user, $money, $type, $remark, $payUrl, $ip, $time]);
 
-if ($stmt->affected_rows <= 0) {
+if ($stmt->rowCount() <= 0) {
     jsonReturn(500, '订单创建失败，请稍后重试');
 }
 

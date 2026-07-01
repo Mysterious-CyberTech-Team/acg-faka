@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $id = $_REQUEST['id'] ?? '';
 $shopname = $_REQUEST['shopname'] ?? '';
 $price = $_REQUEST['price'] ?? '';
@@ -21,35 +21,25 @@ if ($appid === '' || $user === '' || $pass === '' || $id === '' || $shopname ===
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -63,22 +53,17 @@ if ($userRow['fjtime'] > time()) {
 
 // 删除指定称号
 $titleTable = safeFilter($appid) . 'title';
-$stmt = $con->prepare("DELETE FROM `$titleTable` WHERE `id` = ? AND `user` = ? AND `title_name` = ? AND `price` = ?");
-$stmt->bind_param('isss', $id, $user, $shopname, $price);
-$stmt->execute();
-if ($stmt->affected_rows === 0) {
+$stmt = $db->prepare("DELETE FROM `$titleTable` WHERE `id` = ? AND `user` = ? AND `title_name` = ? AND `price` = ?");
+$stmt->execute([$id, $user, $shopname, $price]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '称号不存在或无权删除');
     exit;
 }
-$stmt->close();
-
 // 如果当前佩戴的是该称号，则卸下
 if ($userRow['title'] === $shopname) {
-    $stmt = $con->prepare("UPDATE `$usersj` SET `title` = '' WHERE `user` = ?");
-    $stmt->bind_param('s', $user);
-    $stmt->execute();
-    $stmt->close();
-}
+    $stmt = $db->prepare("UPDATE `$usersj` SET `title` = '' WHERE `user` = ?");
+    $stmt->execute([$user]);
+    }
 
 addLog($appid, 'delete_title', "用户 $user 删除了称号 $shopname");
 jsonReturn(1, '称号删除成功');

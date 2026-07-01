@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $id = intval($_POST['id'] ?? $_GET['id'] ?? 0);
 
@@ -31,9 +31,6 @@ $db = getDB();
 
 // 清空指定帖子的所有评论
 $stmt = $db->prepare("DELETE FROM api_forum_comment WHERE appid = ? AND forum_id = ?");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $id]);
 addLog($user, 'clear_comment', "清空帖子ID {$id} 的所有评论");
 jsonReturn(200, '评论已清空');

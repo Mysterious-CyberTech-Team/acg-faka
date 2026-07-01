@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>管理后台 - 简墨 API 开放平台</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,5 90,28 90,72 50,95 10,72 10,28' fill='%23215732'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='bold'%3E墨%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,5 90,28 90,72 50,95 10,72 10,28' fill='%2368a063'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='bold'%3E墨%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -13,15 +16,18 @@
   <header class="site-header">
     <div class="container">
       <a href="index.html" class="brand">
-        <span class="logo" style="background:var(--green-600)">墨</span>
+        <span class="logo">墨</span>
         <span>简墨<small>管理后台</small></span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-label="菜单">☰</button>
+      <button class="nav-toggle" id="navToggle" aria-label="菜单">&#9776;</button>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="侧边栏菜单" title="侧边栏菜单">
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+      </button>
       <nav class="main-nav" id="mainNav">
         <a href="index.html">首页</a>
         <a href="dev.html">开发者中心</a>
         <a href="admin.html" class="active">管理后台</a>
-        <a href="#" id="navLogout" style="color:#ff9b9b">退出</a>
+        <a href="#" id="navLogout" class="sidebar-logout">退出</a>
       </nav>
     </div>
   </header>
@@ -77,7 +83,7 @@
       <div class="side-title">系统</div>
       <a data-page="config"><span class="ico">⚙️</span> 系统配置</a>
       <a data-page="update"><span class="ico">📢</span> 更新公告</a>
-      <a data-page="logout" style="color:#ff9b9b"><span class="ico">🚪</span> 退出登录</a>
+      <a data-page="logout" class="sidebar-logout"><span class="ico">&#x1F6AA;</span> 退出登录</a>
     </aside>
     <main class="app-main" id="appMain"></main>
   </div>

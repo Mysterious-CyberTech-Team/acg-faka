@@ -16,7 +16,7 @@ header('Content-Type: text/html; charset=utf-8');
 
 $appid = isset($_GET['appid']) ? safeFilter($_GET['appid']) : '';
 $user  = isset($_GET['user']) ? safeFilter($_GET['user']) : '';
-$pass  = isset($_GET['pass']) ? safeFilter($_GET['pass']) : '';
+$pass  = isset($_GET['pass']) ? trim($_GET['pass']) : '';
 
 // 参数校验
 if (empty($appid) || empty($user) || empty($pass)) {

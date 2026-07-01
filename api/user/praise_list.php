@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '') {
     jsonReturn(-1, '参数不完整');
@@ -18,35 +18,25 @@ if ($appid === '' || $user === '' || $pass === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -61,18 +51,13 @@ if ($userRow['fjtime'] > time()) {
 $praiseTable = safeFilter($appid) . 'praise';
 
 // 获取点赞列表
-$stmt = $con->prepare("SELECT * FROM `$praiseTable` WHERE `user` = ? ORDER BY `time` DESC");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt = $db->prepare("SELECT * FROM `$praiseTable` WHERE `user` = ? ORDER BY `time` DESC");
+$stmt->execute([$user]);
 $praiseList = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $praiseList[] = [
         'user_to' => $row['user_to'],
         'time' => date('Y-m-d H:i:s', $row['time']),
     ];
 }
-$stmt->close();
-
 jsonReturn(1, '获取成功', ['list' => $praiseList]);

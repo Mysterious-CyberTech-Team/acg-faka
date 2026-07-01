@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $forum_id = intval($_POST['forum_id'] ?? $_GET['forum_id'] ?? 0);
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
 
@@ -27,19 +27,12 @@ if (!$apiUser) {
 
 // 检查帖子是否存在
 $stmt = $db->prepare("SELECT id FROM api_forum WHERE appid = ? AND id = ? LIMIT 1");
-$stmt->bind_param('si', $appid, $forum_id);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $forum_id]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '帖子不存在');
 }
-$stmt->close();
-
 // 评论帖子
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_forum_comment (appid, forum_id, user, content, create_time) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('sissi', $appid, $forum_id, $user, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $forum_id, $user, $content, $time]);
 jsonReturn(200, '评论成功');

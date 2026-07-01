@@ -10,10 +10,10 @@ require '../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
-$email = safeFilter($_POST['email'] ?? $_GET['email'] ?? '');
-$emailsq = safeFilter($_POST['emailsq'] ?? $_GET['emailsq'] ?? '');
+$email = safeFilter($_POST['email_smtp'] ?? $_GET['email_smtp'] ?? $_POST['email'] ?? $_GET['email'] ?? '');
+$emailsq = safeFilter($_POST['email_auth'] ?? $_GET['email_auth'] ?? $_POST['emailsq'] ?? $_GET['emailsq'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid) || empty($email) || empty($emailsq)) {
     jsonReturn(400, '请填写完整信息');
@@ -24,7 +24,13 @@ if (!checkEmail($email)) {
 }
 
 $dev = verifyDeveloper($user, $pass);
-verifyApiOwner($user, $appid);
+if (!$dev) {
+    jsonReturn(401, "开发者账号或密码错误");
+}
+$api = verifyApiOwner($appid, $user);
+if (!$api) {
+    jsonReturn(403, "该API不属于当前开发者");
+}
 
 $db = getDB();
 

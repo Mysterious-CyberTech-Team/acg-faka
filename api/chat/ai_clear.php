@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 
 if (empty($appid) || empty($user) || empty($pass)) {
     jsonReturn(400, '请填写完整信息');
@@ -24,8 +24,5 @@ if (!$apiUser) {
 }
 
 $stmt = $db->prepare("DELETE FROM api_private_msg WHERE appid = ? AND ((user_from = ? AND user_to = 'AI机器人') OR (user_from = 'AI机器人' AND user_to = ?))");
-$stmt->bind_param('sss', $appid, $user, $user);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $user]);
 jsonReturn(200, 'AI对话记录已清空');

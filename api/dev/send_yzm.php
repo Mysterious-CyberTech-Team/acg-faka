@@ -28,18 +28,8 @@ if (!in_array($type, $allowedTypes)) {
 
 $db = getDB();
 
-// 生成验证码
 $yzm = randomStr(6);
 
-// 删除旧的未使用验证码
-$stmt = $db->prepare('UPDATE api_yzm SET status = 1 WHERE email = ? AND type = ? AND status = 0');
-$stmt->execute([$email, $type]);
-
-// 插入新验证码
-$stmt = $db->prepare('INSERT INTO api_yzm (email, yzm, type, status, create_time) VALUES (?, ?, ?, 0, ?)');
-$stmt->execute([$email, $yzm, $type, time()]);
-
-// 发送邮件
 $subjects = [
     'reg' => '注册验证码',
     'reset' => '密码重置验证码',
@@ -53,8 +43,14 @@ $bodies = [
 
 $result = sendMail($email, $subjects[$type], $bodies[$type]);
 
-if ($result) {
-    jsonReturn(200, '验证码已发送');
-} else {
+if (!$result) {
     jsonReturn(500, '验证码发送失败，请稍后重试');
 }
+
+$stmt = $db->prepare('UPDATE api_yzm SET status = 1 WHERE email = ? AND type = ? AND status = 0');
+$stmt->execute([$email, $type]);
+
+$stmt = $db->prepare('INSERT INTO api_yzm (email, yzm, type, status, create_time) VALUES (?, ?, ?, 0, ?)');
+$stmt->execute([$email, $yzm, $type, time()]);
+
+jsonReturn(200, '验证码已发送');

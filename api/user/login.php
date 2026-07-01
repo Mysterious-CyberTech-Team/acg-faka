@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '') {
     jsonReturn(-1, '参数不完整');
@@ -18,45 +18,37 @@ if ($appid === '' || $user === '' || $pass === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 检查登录开关
-if ($api['dl'] !== 'true') {
-    jsonReturn(0, $api['dlxx']);
+if ($api['login_open'] != 1) {
+    jsonReturn(0, $api['login_msg']);
     exit;
 }
 
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
+// 如果密码仍是明文,自动升级为bcrypt
+upgradePassIfPlain($db, $usersj, $user, $pass, $userRow['pass']);
 
 // 检查封禁状态
 if ($userRow['fjtime'] > time()) {

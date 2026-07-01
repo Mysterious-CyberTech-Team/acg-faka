@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $votetitle = safeFilter($_POST['votetitle'] ?? $_GET['votetitle'] ?? '');
 $option1 = safeFilter($_POST['option1'] ?? $_GET['option1'] ?? '');
@@ -37,12 +37,8 @@ $db = getDB();
 
 // 检查投票开关
 $stmt = $db->prepare("SELECT vote_open FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$stmt->execute([$appid]);
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($api['vote_open'] != 1) {
     jsonReturn(400, '投票功能已关闭');
 }
@@ -50,9 +46,6 @@ if ($api['vote_open'] != 1) {
 // 创建投票(最多5个选项)
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_vote (appid, title, option1, option2, option3, option4, option5, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-$stmt->bind_param('sssssssi', $appid, $votetitle, $option1, $option2, $option3, $option4, $option5, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $votetitle, $option1, $option2, $option3, $option4, $option5, $time]);
 addLog($user, 'vote_create', "创建投票: {$votetitle}");
 jsonReturn(200, '创建投票成功');

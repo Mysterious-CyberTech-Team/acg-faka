@@ -17,30 +17,21 @@ if ($appid === '' || $user === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT `user`,`name` FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows > 0) {
-    $userRow = $result->fetch_assoc();
+$stmt = $db->prepare("SELECT `user`,`name` FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() > 0) {
+    $userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
     jsonReturn(1, '搜索成功', ['user' => $userRow['user'], 'name' => $userRow['name']]);
 } else {
     jsonReturn(-1, '账号不存在');
 }
-$stmt->close();

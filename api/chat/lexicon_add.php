@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $question = safeFilter($_POST['question'] ?? $_GET['question'] ?? '');
 $answer = safeFilter($_POST['answer'] ?? $_GET['answer'] ?? '');
@@ -32,9 +32,6 @@ $db = getDB();
 
 // 添加AI词库
 $stmt = $db->prepare("INSERT INTO api_ai_lexicon (appid, question, answer) VALUES (?, ?, ?)");
-$stmt->bind_param('sss', $appid, $question, $answer);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $question, $answer]);
 addLog($user, 'lexicon_add', "添加AI词库: {$question}");
 jsonReturn(200, '添加成功');

@@ -18,15 +18,11 @@ $db = getDB();
 
 // 获取投票详情
 $stmt = $db->prepare("SELECT * FROM api_vote WHERE appid = ? AND id = ? LIMIT 1");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $id]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '投票不存在');
 }
-$vote = $result->fetch_assoc();
-$stmt->close();
-
+$vote = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 构建选项数据
 $options = [];
 for ($i = 1; $i <= 5; $i++) {

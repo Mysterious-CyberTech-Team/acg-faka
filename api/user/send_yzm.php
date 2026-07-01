@@ -17,19 +17,13 @@ if ($appid === '' || $email === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 // 验证邮箱格式
 if (!checkEmail($email)) {
     jsonReturn(-1, '邮箱格式错误');
@@ -38,29 +32,22 @@ if (!checkEmail($email)) {
 
 // 检查发送频率（3分钟内只能发一次）
 $yzmsj = safeFilter($appid) . 'YZM';
-$stmt = $con->prepare("SELECT * FROM `$yzmsj` WHERE `email` = ? ORDER BY `id` DESC LIMIT 1");
-$stmt->bind_param('s', $email);
-$stmt->execute();
-$yzmResult = $stmt->get_result();
-if ($yzmResult->num_rows > 0) {
-    $lastRow = $yzmResult->fetch_assoc();
+$stmt = $db->prepare("SELECT * FROM `$yzmsj` WHERE `email` = ? ORDER BY `id` DESC LIMIT 1");
+$stmt->execute([$email]);
+if ($stmt->rowCount() > 0) {
+    $lastRow = $stmt->fetch(\PDO::FETCH_ASSOC);
     if ($lastRow['time'] > time() - 180) {
         jsonReturn(-1, '三分钟内只能获取一次验证码');
         exit;
     }
 }
-$stmt->close();
-
 // 生成验证码
 $yzm = randomStr(5);
 $date = time();
 
 // 写入验证码
-$stmt = $con->prepare("INSERT INTO `$yzmsj` (`email`,`yzm`,`time`,`zt`) VALUES (?,?,?,'false')");
-$stmt->bind_param('ssi', $email, $yzm, $date);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("INSERT INTO `$yzmsj` (`email`,`yzm`,`time`,`zt`) VALUES (?,?,?,'false')");
+$stmt->execute([$email, $yzm, $date]);
 // 发送邮件
 $content = '你的验证码：' . $yzm . '<br>五分钟内有效';
 $result = sendMail($email, '注册验证码', $content);

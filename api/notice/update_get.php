@@ -18,12 +18,8 @@ $db = getDB();
 
 // 获取最新更新信息
 $stmt = $db->prepare("SELECT `edition`, `link`, `content`, `create_time` FROM `api_update` WHERE `appid` = ? ORDER BY `id` DESC LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
-if ($row = $result->fetch_assoc()) {
-    $stmt->close();
+$stmt->execute([$appid]);
+if ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     jsonReturn(200, '获取成功', [
         'edition' => $row['edition'],
         'link'    => $row['link'],
@@ -31,6 +27,5 @@ if ($row = $result->fetch_assoc()) {
         'time'    => date('Y-m-d H:i:s', $row['create_time']),
     ]);
 } else {
-    $stmt->close();
     jsonReturn(400, '暂无更新信息');
 }

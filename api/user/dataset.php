@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $mods = safeFilter($_POST['mods'] ?? $_GET['mods'] ?? '');
 
 if (empty($appid) || empty($user) || empty($pass) || empty($mods)) {
@@ -49,9 +49,7 @@ if (isset($settings[$mods]) && $settings[$mods] === 'hidden') {
 
 // 保存回qm字段
 $newQm = json_encode($settings, JSON_UNESCAPED_UNICODE);
-$stmt = $db->prepare("UPDATE api_users SET qm = ? WHERE appid = ? AND user = ?");
-$stmt->bind_param('sss', $newQm, $appid, $user);
-$stmt->execute();
-$stmt->close();
-
+$usersj = safeFilter($appid) . 'user';
+$stmt = $db->prepare("UPDATE `{$usersj}` SET `qm` = ? WHERE `user` = ?");
+$stmt->execute([$newQm, $user]);
 jsonReturn(200, '设置已更新', ['mods' => $mods, 'status' => $settings[$mods]]);

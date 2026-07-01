@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '') {
     jsonReturn(-1, '参数不完整');
@@ -18,35 +18,25 @@ if ($appid === '' || $user === '' || $pass === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -98,10 +88,7 @@ if (!move_uploaded_file($file['tmp_name'], $filepath)) {
 
 // 更新数据库中的头像路径
 $portraitUrl = 'portrait/' . safeFilter($appid) . '/' . safeFilter($user) . '/' . $filename;
-$stmt = $con->prepare("UPDATE `$usersj` SET `portrait` = ? WHERE `user` = ?");
-$stmt->bind_param('ss', $portraitUrl, $user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `portrait` = ? WHERE `user` = ?");
+$stmt->execute([$portraitUrl, $user]);
 addLog($appid, 'modify_portrait', "用户 $user 上传了头像");
 jsonReturn(1, '头像上传成功', ['portrait' => $portraitUrl]);

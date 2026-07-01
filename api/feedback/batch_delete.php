@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $key = safeFilter($_REQUEST['key'] ?? '');
 
@@ -30,21 +30,15 @@ if (!$owner) {
 // 验证密钥
 $db = getDB();
 $stmt = $db->prepare("SELECT `secret_key` FROM `api_list` WHERE `appid` = ? AND `user` = ? LIMIT 1");
-$stmt->bind_param('ss', $appid, $user);
-$stmt->execute();
-$apiInfo = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
+$stmt->execute([$appid, $user]);
+$apiInfo = $stmt->fetch(\PDO::FETCH_ASSOC);
 if (!$apiInfo || $apiInfo['secret_key'] !== $key) {
     jsonReturn(400, '密钥验证失败');
 }
 
 // 批量删除所有反馈
 $stmt = $db->prepare("DELETE FROM `api_feedback` WHERE `appid` = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$affected = $stmt->affected_rows;
-$stmt->close();
-
+$stmt->execute([$appid]);
+$affected = $stmt->rowCount();
 addLog($user, 'batch_delete_feedback', "开发者 {$user} 批量删除了API {$appid} 下所有反馈，共 {$affected} 条");
 jsonReturn(200, '已删除所有反馈，共' . $affected . '条');

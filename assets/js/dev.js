@@ -29,12 +29,16 @@
   function bindNav() {
     var t = document.getElementById('navToggle'), n = document.getElementById('mainNav');
     if (t) t.onclick = function () { n.classList.toggle('open'); };
+    var sb = document.getElementById('sidebarToggle'), sd = document.querySelector('.sidebar');
+    if (sb && sd) sb.onclick = function () { sd.classList.toggle('open'); };
     document.querySelectorAll('.sidebar a').forEach(function (a) {
       a.onclick = function (e) {
         e.preventDefault();
         var page = a.getAttribute('data-page');
         if (page === 'logout') { logout(); return; }
         goto(page);
+        // close mobile sidebar after nav
+        sd && sd.classList.remove('open');
       };
     });
   }
@@ -215,12 +219,18 @@
 
     // 注册 - 发送验证码 + 提交
     bindSendCode('regSendCode', 'reg', 'registerForm', 'email');
+    // 加载验证码开关状态
+    loadRegConfig();
     document.getElementById('registerForm').onsubmit = function (e) {
       e.preventDefault();
       if (!validateForm(this)) { JM.Toast.warn('请检查输入的内容'); return; }
       var f = new FormData(e.target);
       if (f.get('pass') !== f.get('pass2')) { JM.Toast.warn('两次输入的密码不一致'); return; }
+      var codeGroup = document.getElementById('regCodeGroup');
       var p = { user: f.get('user'), pass: f.get('pass'), email: f.get('email'), QQ: f.get('QQ'), nickname: f.get('nickname'), code: f.get('code') };
+      if (codeGroup && codeGroup.classList.contains('hidden')) {
+        p.code = '';
+      }
       var btn = e.target.querySelector('button[type=submit]');
       btn.disabled = true; btn.textContent = '注册中...';
       JM.Dev.register(p).then(function () {
@@ -283,6 +293,35 @@
         JM.Toast.error((err && err.msg) || '验证码发送失败，请稍后重试');
       });
     };
+  }
+
+  function loadRegConfig() {
+    JM.Dev.regConfig().then(function (res) {
+      var data = res.data || {};
+      var yzmOpen = data.yzm_open;
+      var regOpen = data.reg_open;
+      var codeGroup = document.getElementById('regCodeGroup');
+      var registerForm = document.getElementById('registerForm');
+      var submitBtn = registerForm ? registerForm.querySelector('button[type=submit]') : null;
+
+      if (Number(regOpen) === 0) {
+        if (codeGroup) codeGroup.classList.add('hidden');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '暂未开放注册'; }
+        return;
+      }
+
+      if (codeGroup) {
+        if (Number(yzmOpen) === 0) {
+          codeGroup.classList.add('hidden');
+          var codeInput = codeGroup.querySelector('input[name="code"]');
+          if (codeInput) codeInput.removeAttribute('data-rule');
+        } else {
+          codeGroup.classList.remove('hidden');
+          var codeInput2 = codeGroup.querySelector('input[name="code"]');
+          if (codeInput2) codeInput2.setAttribute('data-rule', 'code');
+        }
+      }
+    }).catch(function () {});
   }
 
   /* ==================== 工作台概览 ==================== */
@@ -407,7 +446,7 @@
 
   var SWITCHES = [
     { key: 'login', label: '登录功能', icon: '🔑' }, { key: 'reg', label: '注册功能', icon: '📝' },
-    { key: 'sign', label: '签到功能', icon: '📅' }, { key: 'shop', label: '商城功能', icon: '🛒' },
+    { key: 'yzm', label: '注册验证码', icon: '🔏' }, { key: 'sign', label: '签到功能', icon: '📅' }, { key: 'shop', label: '商城功能', icon: '🛒' },
     { key: 'file', label: '文件功能', icon: '📁' }, { key: 'feedback', label: '反馈功能', icon: '💬' },
     { key: 'chat', label: '聊天功能', icon: '💭' }, { key: 'forum', label: '论坛功能', icon: '📋' },
     { key: 'vote', label: '投票功能', icon: '🗳️' }, { key: 'blindbox', label: '盲盒功能', icon: '🎁' },

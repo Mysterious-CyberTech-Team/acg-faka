@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $edition = safeFilter($_REQUEST['edition'] ?? '');
 $link = safeFilter($_REQUEST['link'] ?? '');
@@ -34,9 +34,6 @@ $db = getDB();
 // 发布更新信息
 $time = time();
 $stmt = $db->prepare("INSERT INTO `api_update` (`appid`, `edition`, `link`, `content`, `create_time`) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('ssssi', $appid, $edition, $link, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $edition, $link, $content, $time]);
 addLog($user, 'release_update', "开发者 {$user} 发布了API {$appid} 的更新信息 v{$edition}");
 jsonReturn(200, '更新信息发布成功');

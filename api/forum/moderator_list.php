@@ -17,14 +17,9 @@ $db = getDB();
 
 // 获取版主列表
 $stmt = $db->prepare("SELECT * FROM api_moderator WHERE appid = ? ORDER BY id ASC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = $row;
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', $list);

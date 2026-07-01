@@ -10,7 +10,7 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $search = safeFilter($_POST['search'] ?? $_GET['search'] ?? '');
 
@@ -19,7 +19,13 @@ if (empty($user) || empty($pass) || empty($appid) || empty($search)) {
 }
 
 $dev = verifyDeveloper($user, $pass);
-verifyApiOwner($user, $appid);
+if (!$dev) {
+    jsonReturn(401, "开发者账号或密码错误");
+}
+$api = verifyApiOwner($appid, $user);
+if (!$api) {
+    jsonReturn(403, "该API不属于当前开发者");
+}
 
 $db = getDB();
 

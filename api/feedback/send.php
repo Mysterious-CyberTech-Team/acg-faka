@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $content = safeFilter($_REQUEST['content'] ?? '');
 
 if (empty($appid) || empty($user) || empty($pass) || empty($content)) {
@@ -20,11 +20,8 @@ $db = getDB();
 
 // 检查反馈开关
 $stmt = $db->prepare("SELECT `feedback_open`, `feedback_msg` FROM `api_list` WHERE `appid` = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$apiInfo = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
+$stmt->execute([$appid]);
+$apiInfo = $stmt->fetch(\PDO::FETCH_ASSOC);
 if (!$apiInfo) {
     jsonReturn(400, 'API不存在');
 }
@@ -36,11 +33,8 @@ if ($apiInfo['feedback_open'] != 1) {
 // 检查5分钟内是否已提交
 $fiveMinAgo = date('Y-m-d H:i:s', time() - 300);
 $stmt = $db->prepare("SELECT COUNT(*) as cnt FROM `api_feedback` WHERE `appid` = ? AND `user` = ? AND `create_time` > ?");
-$stmt->bind_param('sss', $appid, $user, $fiveMinAgo);
-$stmt->execute();
-$cnt = $stmt->get_result()->fetch_assoc()['cnt'];
-$stmt->close();
-
+$stmt->execute([$appid, $user, $fiveMinAgo]);
+$cnt = $stmt->fetch(\PDO::FETCH_ASSOC)['cnt'];
 if ($cnt > 0) {
     jsonReturn(400, '请勿频繁提交，5分钟内只能提交一次反馈');
 }
@@ -48,8 +42,5 @@ if ($cnt > 0) {
 // 插入反馈
 $time = date('Y-m-d H:i:s');
 $stmt = $db->prepare("INSERT INTO `api_feedback` (`appid`, `user`, `content`, `create_time`) VALUES (?, ?, ?, ?)");
-$stmt->bind_param('ssss', $appid, $user, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $content, $time]);
 jsonReturn(200, '反馈提交成功');

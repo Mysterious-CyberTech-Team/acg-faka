@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -29,11 +29,9 @@ if (!$api) {
 $db = getDB();
 
 $stmt = $db->prepare("SELECT id, km, type, value, status, use_time, use_user, create_time FROM api_km WHERE appid = ? ORDER BY id DESC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'id' => $row['id'],
         'km' => $row['km'],

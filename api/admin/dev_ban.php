@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user        = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass        = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass        = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $target_user = safeFilter($_POST['target_user'] ?? $_GET['target_user'] ?? '');
 $mods        = intval($_POST['mods'] ?? $_GET['mods'] ?? 0);
 $time        = intval($_POST['time'] ?? $_GET['time'] ?? 0);

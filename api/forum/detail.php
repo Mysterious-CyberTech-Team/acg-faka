@@ -18,27 +18,18 @@ $db = getDB();
 
 // 获取帖子详情
 $stmt = $db->prepare("SELECT * FROM api_forum WHERE appid = ? AND id = ? LIMIT 1");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $id]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '帖子不存在');
 }
-$forum = $result->fetch_assoc();
-$stmt->close();
-
+$forum = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 获取评论列表
 $stmt = $db->prepare("SELECT * FROM api_forum_comment WHERE appid = ? AND forum_id = ? ORDER BY create_time ASC");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid, $id]);
 $comments = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $comments[] = $row;
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', [
     'forum' => $forum,
     'comments' => $comments

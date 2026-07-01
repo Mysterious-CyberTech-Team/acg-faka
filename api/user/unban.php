@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 
@@ -19,8 +19,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '') 
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -37,20 +35,14 @@ if (!$ownerInfo) {
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-if ($stmt->get_result()->num_rows === 0) {
+$stmt = $db->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$stmt->close();
-
 // 解封用户（将封禁时间设为当前时间之前）
-$stmt = $con->prepare("UPDATE `$usersj` SET `fjtime` = ? WHERE `user` = ?");
-$stmt->bind_param('is', time() - 1, $target_user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `fjtime` = ? WHERE `user` = ?");
+$stmt->execute([time() - 1, $target_user]);
 addLog($appid, 'unban', "开发者 $devUser 解封了用户 $target_user");
 jsonReturn(1, '用户已解封');

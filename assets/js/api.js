@@ -104,6 +104,7 @@
   var Dev = {
     sendYzm: function (email, type) { return call('dev/send_yzm.php', { email: email, type: type || 'reg' }, { credentials: false, silent: true }); },
     register: function (p) { return call('dev/register.php', p, { credentials: false }); },
+    regConfig: function () { return call('dev/reg_config.php', null, { credentials: false, silent: true }); },
     login: function (user, pass) { return call('dev/login.php', { user: user, pass: pass }, { credentials: false }); },
     retrieve: function (p) { return call('dev/retrieve.php', p, { credentials: false }); },
     personal: function () { return call('dev/personal.php'); },
@@ -127,7 +128,7 @@
 
   // 各功能开关 (api_set_*.php), switch=0/1, content=提示语
   var SET_MAP = {
-    login: 'api_set_login', reg: 'api_set_register', sign: 'api_set_sign',
+    login: 'api_set_login', reg: 'api_set_register', yzm: 'api_set_yzm', sign: 'api_set_sign',
     shop: 'api_set_shop', file: 'api_set_file', feedback: 'api_set_feedback',
     chat: 'api_set_chat', forum: 'api_set_forum', vote: 'api_set_vote',
     blindbox: 'api_set_blindbox', online: 'api_set_online', maintain: 'api_set_maintain'

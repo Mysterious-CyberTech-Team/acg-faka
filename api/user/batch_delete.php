@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 
 if ($devUser === '' || $devPass === '' || $appid === '') {
@@ -18,8 +18,6 @@ if ($devUser === '' || $devPass === '' || $appid === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -36,20 +34,16 @@ if (!$ownerInfo) {
 $usersj = safeFilter($appid) . 'user';
 
 // 获取用户数量
-$stmt = $con->prepare("SELECT COUNT(*) as total FROM `$usersj`");
+$stmt = $db->prepare("SELECT COUNT(*) as total FROM `$usersj`");
 $stmt->execute();
-$total = $stmt->get_result()->fetch_assoc()['total'];
-$stmt->close();
-
+$total = $stmt->fetch(\PDO::FETCH_ASSOC)['total'];
 if ($total == 0) {
     jsonReturn(-1, '该API下暂无用户');
     exit;
 }
 
 // 清空用户表
-$stmt = $con->prepare("TRUNCATE TABLE `$usersj`");
+$stmt = $db->prepare("TRUNCATE TABLE `$usersj`");
 $stmt->execute();
-$stmt->close();
-
 addLog($appid, 'batch_delete', "开发者 $devUser 批量删除了API $appid 下所有用户，共 {$total} 个");
 jsonReturn(1, '已删除该API下所有用户，共' . $total . '个');

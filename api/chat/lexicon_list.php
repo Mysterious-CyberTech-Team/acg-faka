@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -30,14 +30,9 @@ $db = getDB();
 
 // 获取AI词库列表
 $stmt = $db->prepare("SELECT * FROM api_ai_lexicon WHERE appid = ? ORDER BY id DESC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = $row;
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', $list);

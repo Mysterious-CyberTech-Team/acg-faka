@@ -19,12 +19,8 @@ $db = getDB();
 
 // 获取文档详情
 $stmt = $db->prepare("SELECT `id`, `title`, `content`, `create_time`, `update_time` FROM `api_doc` WHERE `appid` = ? AND `id` = ? LIMIT 1");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-
-if ($row = $result->fetch_assoc()) {
-    $stmt->close();
+$stmt->execute([$appid, $id]);
+if ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     jsonReturn(200, '获取成功', [
         'id'      => $row['id'],
         'title'   => $row['title'],
@@ -33,6 +29,5 @@ if ($row = $result->fetch_assoc()) {
         'modify'  => $row['update_time'],
     ]);
 } else {
-    $stmt->close();
     jsonReturn(400, '文档不存在');
 }

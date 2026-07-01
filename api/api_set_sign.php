@@ -10,10 +10,10 @@ require '../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $switch = intval($_POST['switch'] ?? $_GET['switch'] ?? 1);
-$content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
+$content = safeFilter($_POST['sign_coin'] ?? $_GET['sign_coin'] ?? $_POST['content'] ?? $_GET['content'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
     jsonReturn(400, '请填写完整信息');
@@ -24,7 +24,13 @@ if (!in_array($switch, [0, 1])) {
 }
 
 $dev = verifyDeveloper($user, $pass);
-verifyApiOwner($user, $appid);
+if (!$dev) {
+    jsonReturn(401, "开发者账号或密码错误");
+}
+$api = verifyApiOwner($appid, $user);
+if (!$api) {
+    jsonReturn(403, "该API不属于当前开发者");
+}
 
 $db = getDB();
 

@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 
 if (empty($user) || empty($pass)) {
     jsonReturn(400, '请填写完整信息');
@@ -25,9 +25,8 @@ $db = getDB();
 // 查看所有API的卡密列表
 $stmt = $db->prepare("SELECT id, appid, km, type, value, status, use_time, use_user, create_time FROM api_km ORDER BY id DESC");
 $stmt->execute();
-$result = $stmt->get_result();
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'id' => $row['id'],
         'appid' => $row['appid'],

@@ -21,11 +21,9 @@ $payType     = isset($_GET['type']) ? safeFilter($_GET['type']) : '';
 
 // 查询订单信息
 $db   = getDB();
-$stmt = $db->prepare("SELECT * FROM pay_orders WHERE order_no = ? LIMIT 1");
-$stmt->bind_param('s', $outTradeNo);
-$stmt->execute();
-$result = $stmt->get_result();
-$order  = $result->fetch_assoc();
+$stmt = $db->prepare("SELECT * FROM pay_order WHERE order_no = ? LIMIT 1");
+$stmt->execute([$outTradeNo]);
+$order  = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 $isSuccess = ($tradeStatus === 'TRADE_SUCCESS' || ($order && $order['status'] === 'paid'));
 ?>

@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $question = safeFilter($_POST['question'] ?? $_GET['question'] ?? '');
 $answer = safeFilter($_POST['answer'] ?? $_GET['answer'] ?? '');
@@ -32,9 +32,6 @@ $db = getDB();
 
 // 删除指定词库条目
 $stmt = $db->prepare("DELETE FROM api_ai_lexicon WHERE appid = ? AND question = ? AND answer = ?");
-$stmt->bind_param('sss', $appid, $question, $answer);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $question, $answer]);
 addLog($user, 'lexicon_delete', "删除AI词库: {$question}");
 jsonReturn(200, '删除成功');

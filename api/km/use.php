@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $dense = safeFilter($_POST['dense'] ?? $_GET['dense'] ?? '');
 
 if (empty($appid) || empty($user) || empty($pass) || empty($dense)) {
@@ -28,23 +28,22 @@ if ($apiUser['status'] != 1) {
 }
 
 $db = getDB();
+$usersj = safeFilter($appid) . 'user';
 
 // 查询卡密
 $stmt = $db->prepare("SELECT * FROM api_km WHERE appid = ? AND km = ? LIMIT 1");
-$stmt->bind_param('ss', $appid, $dense);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $dense]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '卡密不存在');
 }
-$kmInfo = $result->fetch_assoc();
+$kmInfo = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 // 检查卡密是否已使用
 if ($kmInfo['status'] == 1) {
     jsonReturn(400, '该卡密已被使用');
 }
 
-$db->begin_transaction();
+$db->beginTransaction();
 
 try {
     $time = date('Y-m-d H:i:s');
@@ -56,9 +55,8 @@ try {
             $currentVip = intval($apiUser['viptime']);
             $baseTime = ($currentVip > time()) ? $currentVip : time();
             $newVipTime = $baseTime + $vipDays * 86400;
-            $stmt = $db->prepare("UPDATE api_users SET viptime = ? WHERE appid = ? AND user = ?");
-            $stmt->bind_param('iss', $newVipTime, $appid, $user);
-            $stmt->execute();
+            $stmt = $db->prepare("UPDATE `{$usersj}` SET `viptime` = ? WHERE `user` = ?");
+            $stmt->execute([$newVipTime, $user]);
             $resultMsg = "VIP {$vipDays}天，到期时间：" . date('Y-m-d H:i:s', $newVipTime);
             break;
 
@@ -66,9 +64,8 @@ try {
             // 金币类型：增加金币
             $coin = intval($kmInfo['value']);
             $newCoin = $apiUser['coin'] + $coin;
-            $stmt = $db->prepare("UPDATE api_users SET coin = ? WHERE appid = ? AND user = ?");
-            $stmt->bind_param('iss', $newCoin, $appid, $user);
-            $stmt->execute();
+            $stmt = $db->prepare("UPDATE `{$usersj}` SET `jb` = ? WHERE `user` = ?");
+            $stmt->execute([$newCoin, $user]);
             $resultMsg = "获得 {$coin} 金币，当前余额：{$newCoin}";
             break;
 
@@ -79,8 +76,7 @@ try {
 
     // 标记卡密已使用
     $stmt = $db->prepare("UPDATE api_km SET status = 1, use_time = ?, use_user = ? WHERE id = ?");
-    $stmt->bind_param('ssi', $time, $user, $kmInfo['id']);
-    $stmt->execute();
+    $stmt->execute([$time, $user, $kmInfo['id']]);
 
     $db->commit();
     jsonReturn(200, '卡密使用成功', ['type' => $kmInfo['type'], 'value' => $kmInfo['value'], 'msg' => $resultMsg]);

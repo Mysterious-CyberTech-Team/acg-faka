@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $key = safeFilter($_POST['key'] ?? $_GET['key'] ?? '');
 $id = intval($_POST['id'] ?? $_GET['id'] ?? 0);
@@ -37,13 +37,11 @@ $db = getDB();
 
 // 检查商品是否存在且属于该API
 $stmt = $db->prepare("SELECT id, img FROM api_shop WHERE id = ? AND appid = ? LIMIT 1");
-$stmt->bind_param('is', $id, $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$id, $appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '商品不存在或无权操作');
 }
-$shop = $result->fetch_assoc();
+$shop = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 // 删除商品图片文件
 if (!empty($shop['img'])) {
@@ -55,10 +53,9 @@ if (!empty($shop['img'])) {
 
 // 删除商品
 $stmt = $db->prepare("DELETE FROM api_shop WHERE id = ? AND appid = ?");
-$stmt->bind_param('is', $id, $appid);
-$stmt->execute();
+$stmt->execute([$id, $appid]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, '删除商品', "开发者 {$user} 删除API {$appid} 商品ID: {$id}");
     jsonReturn(200, '商品删除成功');
 } else {

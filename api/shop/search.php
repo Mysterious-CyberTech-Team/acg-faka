@@ -17,11 +17,9 @@ if (empty($appid) || empty($search)) {
 $db = getDB();
 
 $stmt = $db->prepare("SELECT id, name, price, stock, sold, type, tips, discount, introduce, img, create_time FROM api_shop WHERE appid = ? AND status = 1 AND name LIKE ? ORDER BY id DESC");
-$stmt->bind_param('ss', $appid, "%{$search}%");
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt->execute([$appid, "%{$search}%"]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'id' => $row['id'],
         'name' => $row['name'],

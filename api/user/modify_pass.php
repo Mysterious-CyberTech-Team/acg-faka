@@ -10,8 +10,8 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
-$password = $_REQUEST['password'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
+$password = $_POST['password'] ?? $_GET['password'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '' || $password === '') {
     jsonReturn(-1, '参数不完整');
@@ -19,35 +19,25 @@ if ($appid === '' || $user === '' || $pass === '' || $password === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证旧密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '旧密码错误');
     exit;
 }
@@ -61,15 +51,13 @@ if ($userRow['fjtime'] > time()) {
 
 // 验证新密码格式
 if (!checkPassword($password)) {
-    jsonReturn(-1, '新密码格式不正确，长度8-20位，只能包含数字、字母、点、下划线');
+    jsonReturn(-1, '新密码格式不正确，长度6-30位，只能包含数字、字母、点、下划线');
     exit;
 }
 
-// 更新密码
-$stmt = $con->prepare("UPDATE `$usersj` SET `pass` = ? WHERE `user` = ?");
-$stmt->bind_param('ss', $password, $user);
-$stmt->execute();
-$stmt->close();
-
+// 更新密码(bcrypt哈希)
+$hash = password_hash($password, PASSWORD_DEFAULT);
+$stmt = $db->prepare("UPDATE `$usersj` SET `pass` = ? WHERE `user` = ?");
+$stmt->execute([$hash, $user]);
 addLog($appid, 'modify_pass', "用户 $user 修改了密码");
 jsonReturn(1, '密码修改成功');

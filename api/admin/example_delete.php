@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $id   = intval($_POST['id'] ?? $_GET['id'] ?? 0);
 
 if (empty($user) || empty($pass) || $id <= 0) {

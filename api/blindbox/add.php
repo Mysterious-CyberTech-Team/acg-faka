@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $sex = intval($_POST['sex'] ?? $_GET['sex'] ?? 0);
 $name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
 $portrait = safeFilter($_POST['portrait'] ?? $_GET['portrait'] ?? '');
@@ -24,15 +24,11 @@ $db = getDB();
 
 // 检查盲盒开关
 $stmt = $db->prepare("SELECT blindbox_open FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, 'API不存在');
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($api['blindbox_open'] != 1) {
     jsonReturn(400, '盲盒功能已关闭');
 }
@@ -49,15 +45,10 @@ if ($coin < 100) {
 }
 
 $newCoin = $coin - 100;
-$stmt = $db->prepare("UPDATE api_users SET coin = ? WHERE appid = ? AND user = ?");
-$stmt->bind_param('iss', $newCoin, $appid, $user);
-$stmt->execute();
-$stmt->close();
-
+$usersj = safeFilter($appid) . 'user';
+$stmt = $db->prepare("UPDATE `{$usersj}` SET `jb` = ? WHERE `user` = ?");
+$stmt->execute([$newCoin, $user]);
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_blindbox (appid, user, sex, name, portrait, introduce, contact, status, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)");
-$stmt->bind_param('ssisssssi', $appid, $user, $sex, $name, $portrait, $introduce, $contact, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $sex, $name, $portrait, $introduce, $contact, $time]);
 jsonReturn(200, '投放盲盒成功，花费100金币');

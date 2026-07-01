@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $target_user = safeFilter($_REQUEST['target_user'] ?? '');
 
@@ -31,10 +31,7 @@ $db = getDB();
 
 // 清空指定用户的所有私信
 $stmt = $db->prepare("DELETE FROM `api_private_msg` WHERE `appid` = ? AND `user_to` = ?");
-$stmt->bind_param('ss', $appid, $target_user);
-$stmt->execute();
-$affected = $stmt->affected_rows;
-$stmt->close();
-
+$stmt->execute([$appid, $target_user]);
+$affected = $stmt->rowCount();
 addLog($user, 'clear_private_msg', "开发者 {$user} 清空了API {$appid} 用户 {$target_user} 的所有私信，共 {$affected} 条");
 jsonReturn(200, '已清空该用户的所有私信，共' . $affected . '条');

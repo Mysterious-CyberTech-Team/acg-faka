@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user        = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass        = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass        = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $target_user = safeFilter($_POST['target_user'] ?? $_GET['target_user'] ?? '');
 
 if (empty($user) || empty($pass) || empty($target_user)) {
@@ -48,6 +48,11 @@ while ($row = $stmt->fetch()) {
 // 删除该开发者所有API的用户数据
 if (!empty($appids)) {
     foreach ($appids as $appid) {
+        $appidFiltered = safeFilter($appid);
+        $stmt = $db->prepare("DROP TABLE IF EXISTS `{$appidFiltered}user`");
+        $stmt->execute();
+        $stmt = $db->prepare("DROP TABLE IF EXISTS `{$appidFiltered}YZM`");
+        $stmt->execute();
         $stmt = $db->prepare("DELETE FROM api_users WHERE appid = ?");
         $stmt->execute([$appid]);
 

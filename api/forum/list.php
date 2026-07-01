@@ -17,22 +17,14 @@ $db = getDB();
 
 // 获取帖子列表
 $stmt = $db->prepare("SELECT * FROM api_forum WHERE appid = ? ORDER BY create_time DESC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     // 获取每个帖子的评论数
     $stmt2 = $db->prepare("SELECT COUNT(*) AS cnt FROM api_forum_comment WHERE forum_id = ?");
-    $stmt2->bind_param('i', $row['id']);
-    $stmt2->execute();
-    $res2 = $stmt2->get_result();
-    $cntRow = $res2->fetch_assoc();
-    $stmt2->close();
+    $stmt2->execute([$row['id']]);
+    $cntRow = $stmt->fetch(\PDO::FETCH_ASSOC);
     $row['comment_count'] = intval($cntRow['cnt']);
     $list[] = $row;
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', $list);

@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '') {
     jsonReturn(-1, '参数不完整');
@@ -18,35 +18,25 @@ if ($appid === '' || $user === '' || $pass === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 查找用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -62,29 +52,22 @@ $email = $userRow['email'];
 
 // 检查发送频率（3分钟内只能发一次）
 $yzmsj = safeFilter($appid) . 'YZM';
-$stmt = $con->prepare("SELECT * FROM `$yzmsj` WHERE `email` = ? ORDER BY `id` DESC LIMIT 1");
-$stmt->bind_param('s', $email);
-$stmt->execute();
-$yzmResult = $stmt->get_result();
-if ($yzmResult->num_rows > 0) {
-    $lastRow = $yzmResult->fetch_assoc();
+$stmt = $db->prepare("SELECT * FROM `$yzmsj` WHERE `email` = ? ORDER BY `id` DESC LIMIT 1");
+$stmt->execute([$email]);
+if ($stmt->rowCount() > 0) {
+    $lastRow = $stmt->fetch(\PDO::FETCH_ASSOC);
     if ($lastRow['time'] > time() - 180) {
         jsonReturn(-1, '三分钟内只能获取一次验证码');
         exit;
     }
 }
-$stmt->close();
-
 // 生成验证码
 $yzm = randomStr(5);
 $date = time();
 
 // 写入验证码
-$stmt = $con->prepare("INSERT INTO `$yzmsj` (`email`,`yzm`,`time`,`zt`) VALUES (?,?,?,'false')");
-$stmt->bind_param('ssi', $email, $yzm, $date);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("INSERT INTO `$yzmsj` (`email`,`yzm`,`time`,`zt`) VALUES (?,?,?,'false')");
+$stmt->execute([$email, $yzm, $date]);
 // 发送邮件
 $content = '你的验证码：' . $yzm . '<br>五分钟内有效';
 $result = sendMail($email, '修改邮箱验证码', $content);

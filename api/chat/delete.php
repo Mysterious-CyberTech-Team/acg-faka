@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
@@ -36,9 +36,7 @@ $db = getDB();
 // 如果提供了id，直接按id删除
 if ($id > 0) {
     $stmt = $db->prepare("DELETE FROM api_chat WHERE id = ? AND appid = ?");
-    $stmt->bind_param('is', $id, $appid);
-    $stmt->execute();
-    $stmt->close();
+    $stmt->execute([$id, $appid]);
     jsonReturn(200, '删除成功');
 }
 
@@ -48,9 +46,6 @@ if (empty($name) || empty($content) || empty($time)) {
 }
 
 $stmt = $db->prepare("DELETE FROM api_chat WHERE appid = ? AND user = ? AND content = ? AND create_time = ?");
-$stmt->bind_param('ssss', $appid, $name, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $name, $content, $time]);
 addLog($user, 'delete_chat', "删除聊天消息: {$name} 在 {$time} 的发言");
 jsonReturn(200, '删除成功');

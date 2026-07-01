@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $type = safeFilter($_POST['type'] ?? $_GET['type'] ?? '');
 $value = intval($_POST['value'] ?? $_GET['value'] ?? 0);
@@ -55,8 +55,7 @@ $kmList = [];
 for ($i = 0; $i < $number; $i++) {
     $km = randomStr(16);
     $stmt = $db->prepare("INSERT INTO api_km (appid, km, type, value, status, create_time) VALUES (?, ?, ?, ?, 0, ?)");
-    $stmt->bind_param('sssis', $appid, $km, $type, $value, $time);
-    $stmt->execute();
+    $stmt->execute([$appid, $km, $type, $value, $time]);
     $kmList[] = $km;
 }
 

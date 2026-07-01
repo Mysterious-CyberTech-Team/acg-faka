@@ -10,7 +10,7 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
 $type = safeFilter($_POST['type'] ?? $_GET['type'] ?? '');
 $layout = safeFilter($_POST['layout'] ?? $_GET['layout'] ?? '');
@@ -47,7 +47,7 @@ if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
 $now = date('Y-m-d H:i:s');
 
 $stmt = $db->prepare('INSERT INTO source_submit (user, name, type, layout, content, img, status, create_time) VALUES (?, ?, ?, ?, ?, ?, 0, ?)');
-$result = $stmt->execute([$user, $name, $type, $layout, $content, $img, $now]);
+$stmt->execute([$user, $name, $type, $layout, $content, $img, $now]);
 
 if ($result) {
     addLog('源码投稿', "开发者 {$user} 提交了源码: {$name}");

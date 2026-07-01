@@ -9,14 +9,22 @@ require '../../config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
+$regOpen = getConfig('reg_open');
+if ($regOpen === '0') {
+    jsonReturn(400, '当前未开放注册');
+}
+
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $email = safeFilter($_POST['email'] ?? $_GET['email'] ?? '');
 $qq = safeFilter($_POST['QQ'] ?? $_GET['QQ'] ?? '');
 $nickname = safeFilter($_POST['nickname'] ?? $_GET['nickname'] ?? '');
 $code = safeFilter($_POST['code'] ?? $_GET['code'] ?? '');
 
-if (empty($user) || empty($pass) || empty($email) || empty($code)) {
+$yzmOpen = getConfig('yzm_open');
+$yzmRequired = ($yzmOpen !== '0');
+
+if (empty($user) || empty($pass) || empty($email) || ($yzmRequired && empty($code))) {
     jsonReturn(400, '请填写完整信息');
 }
 
@@ -48,23 +56,25 @@ if ($stmt->fetch()) {
     jsonReturn(400, '该邮箱已被注册');
 }
 
-// 验证验证码
-$stmt = $db->prepare('SELECT id, yzm FROM api_yzm WHERE email = ? AND type = ? AND status = 0 AND create_time > ? ORDER BY id DESC LIMIT 1');
-$stmt->execute([$email, 'reg', time() - 600]);
-$row = $stmt->fetch();
-if (!$row) {
-    jsonReturn(400, '请先获取验证码');
+// 验证验证码(仅验证码开启时)
+if ($yzmRequired) {
+    $stmt = $db->prepare('SELECT id, yzm FROM api_yzm WHERE email = ? AND type = ? AND status = 0 AND create_time > ? ORDER BY id DESC LIMIT 1');
+    $stmt->execute([$email, 'reg', time() - 600]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        jsonReturn(400, '请先获取验证码');
+    }
+    if ($row['yzm'] !== $code) {
+        jsonReturn(400, '验证码错误');
+    }
+    // 标记验证码已使用
+    $stmt = $db->prepare('UPDATE api_yzm SET status = 1 WHERE id = ?');
+    $stmt->execute([$row['id']]);
 }
-if ($row['yzm'] !== $code) {
-    jsonReturn(400, '验证码错误');
-}
-
-// 标记验证码已使用
-$stmt = $db->prepare('UPDATE api_yzm SET status = 1 WHERE id = ?');
-$stmt->execute([$row['id']]);
 
 // 获取默认VIP天数
-$defaultVipDays = getConfig('default_reg_vip') ?: 1;
+$defaultVipDaysRaw = getConfig('default_reg_vip');
+$defaultVipDays = ($defaultVipDaysRaw !== null && $defaultVipDaysRaw !== '') ? intval($defaultVipDaysRaw) : 1;
 $viptime = time() + $defaultVipDays * 86400;
 
 // 创建账号
@@ -73,7 +83,7 @@ $regIp = getRealIp();
 $now = date('Y-m-d H:i:s');
 
 $stmt = $db->prepare('INSERT INTO developers (user, pass, email, QQ, nickname, viptime, zctime, reg_ip, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)');
-$result = $stmt->execute([$user, $hashedPass, $email, $qq, $nickname, $viptime, $now, $regIp]);
+$stmt->execute([$user, $hashedPass, $email, $qq, $nickname, $viptime, $now, $regIp]);
 
 if ($result) {
     addLog('开发者注册', "新开发者注册: {$user}");

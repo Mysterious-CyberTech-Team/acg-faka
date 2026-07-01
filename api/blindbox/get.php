@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $sex = intval($_POST['sex'] ?? $_GET['sex'] ?? 0);
 
 if (empty($appid) || empty($user) || empty($pass)) {
@@ -20,15 +20,11 @@ $db = getDB();
 
 // 检查盲盒开关
 $stmt = $db->prepare("SELECT blindbox_open FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, 'API不存在');
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($api['blindbox_open'] != 1) {
     jsonReturn(400, '盲盒功能已关闭');
 }
@@ -44,26 +40,17 @@ if ($coin < 100) {
 }
 
 $stmt = $db->prepare("SELECT * FROM api_blindbox WHERE appid = ? AND sex = ? AND status = 0 ORDER BY RAND() LIMIT 1");
-$stmt->bind_param('si', $appid, $sex);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $sex]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '暂无可抽取的盲盒');
 }
-$box = $result->fetch_assoc();
-$stmt->close();
-
+$box = $stmt->fetch(\PDO::FETCH_ASSOC);
 $newCoin = $coin - 100;
-$stmt = $db->prepare("UPDATE api_users SET coin = ? WHERE appid = ? AND user = ?");
-$stmt->bind_param('iss', $newCoin, $appid, $user);
-$stmt->execute();
-$stmt->close();
-
+$usersj = safeFilter($appid) . 'user';
+$stmt = $db->prepare("UPDATE `{$usersj}` SET `jb` = ? WHERE `user` = ?");
+$stmt->execute([$newCoin, $user]);
 $stmt = $db->prepare("UPDATE api_blindbox SET status = 1, draw_user = ? WHERE id = ? AND appid = ?");
-$stmt->bind_param('sis', $user, $box['id'], $appid);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$user, $box['id'], $appid]);
 jsonReturn(200, '抽取盲盒成功', [
     'name' => $box['name'],
     'portrait' => $box['portrait'],

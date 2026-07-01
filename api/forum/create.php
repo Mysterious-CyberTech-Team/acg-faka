@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $title = safeFilter($_POST['title'] ?? $_GET['title'] ?? '');
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
 
@@ -21,15 +21,11 @@ $db = getDB();
 
 // 检查论坛开关
 $stmt = $db->prepare("SELECT forum_open FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, 'API不存在');
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($api['forum_open'] != 1) {
     jsonReturn(400, '论坛功能已关闭');
 }
@@ -43,8 +39,5 @@ if (!$apiUser) {
 // 发帖
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_forum (appid, user, title, content, create_time) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('ssssi', $appid, $user, $title, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $title, $content, $time]);
 jsonReturn(200, '发帖成功');

@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $content = safeFilter($_REQUEST['content'] ?? '');
 
@@ -31,16 +31,10 @@ $db = getDB();
 
 // 删除旧公告
 $stmt = $db->prepare("DELETE FROM `api_notice` WHERE `appid` = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid]);
 // 插入新公告
 $time = date('Y-m-d H:i:s');
 $stmt = $db->prepare("INSERT INTO `api_notice` (`appid`, `content`, `create_time`) VALUES (?, ?, ?)");
-$stmt->bind_param('sss', $appid, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $content, $time]);
 addLog($user, 'release_notice', "开发者 {$user} 发布了API {$appid} 的公告");
 jsonReturn(200, '公告发布成功');

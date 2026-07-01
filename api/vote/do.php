@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $option = safeFilter($_POST['option'] ?? $_GET['option'] ?? '');
 $id = intval($_POST['id'] ?? $_GET['id'] ?? 0);
 
@@ -27,25 +27,17 @@ if (!$apiUser) {
 
 // 检查投票是否存在
 $stmt = $db->prepare("SELECT * FROM api_vote WHERE appid = ? AND id = ? LIMIT 1");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $id]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '投票不存在');
 }
-$vote = $result->fetch_assoc();
-$stmt->close();
-
+$vote = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 检查是否已投过票
 $stmt = $db->prepare("SELECT * FROM api_vote_log WHERE appid = ? AND user = ? AND vote_id = ? LIMIT 1");
-$stmt->bind_param('ssi', $appid, $user, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows > 0) {
+$stmt->execute([$appid, $user, $id]);
+if ($stmt->rowCount() > 0) {
     jsonReturn(400, '你已经投过票了');
 }
-$stmt->close();
-
 // 验证选项是否有效
 $optionMap = [
     'option1' => 'vote1',
@@ -67,14 +59,8 @@ if (empty($vote[$option])) {
 // 增加票数
 $voteField = $optionMap[$option];
 $stmt = $db->prepare("UPDATE api_vote SET {$voteField} = {$voteField} + 1 WHERE id = ? AND appid = ?");
-$stmt->bind_param('is', $id, $appid);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$id, $appid]);
 // 记录投票
 $stmt = $db->prepare("INSERT INTO api_vote_log (appid, user, vote_id) VALUES (?, ?, ?)");
-$stmt->bind_param('ssi', $appid, $user, $id);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $id]);
 jsonReturn(200, '投票成功');

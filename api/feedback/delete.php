@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $key = safeFilter($_REQUEST['key'] ?? '');
 $id = intval($_REQUEST['id'] ?? 0);
@@ -31,21 +31,17 @@ if (!$owner) {
 // 验证密钥
 $db = getDB();
 $stmt = $db->prepare("SELECT `secret_key` FROM `api_list` WHERE `appid` = ? AND `user` = ? LIMIT 1");
-$stmt->bind_param('ss', $appid, $user);
-$stmt->execute();
-$apiInfo = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
+$stmt->execute([$appid, $user]);
+$apiInfo = $stmt->fetch(\PDO::FETCH_ASSOC);
 if (!$apiInfo || $apiInfo['secret_key'] !== $key) {
     jsonReturn(400, '密钥验证失败');
 }
 
 // 删除指定反馈
 $stmt = $db->prepare("DELETE FROM `api_feedback` WHERE `id` = ? AND `appid` = ?");
-$stmt->bind_param('is', $id, $appid);
-$stmt->execute();
+$stmt->execute([$id, $appid]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, 'delete_feedback', "开发者 {$user} 删除了API {$appid} 的反馈ID {$id}");
     jsonReturn(200, '删除成功');
 } else {

@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $title = safeFilter($_REQUEST['title'] ?? '');
 $content = safeFilter($_REQUEST['content'] ?? '');
@@ -33,9 +33,6 @@ $db = getDB();
 // 创建文档
 $time = date('Y-m-d H:i:s');
 $stmt = $db->prepare("INSERT INTO `api_doc` (`appid`, `title`, `content`, `create_time`, `update_time`) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('sssss', $appid, $title, $content, $time, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $title, $content, $time, $time]);
 addLog($user, 'create_doc', "开发者 {$user} 在API {$appid} 创建了文档: {$title}");
 jsonReturn(200, '文档创建成功');

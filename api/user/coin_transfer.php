@@ -10,9 +10,9 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $user2 = $_REQUEST['user2'] ?? '';
-$num = $_REQUEST['num'] ?? '';
+$num = $_POST['num'] ?? $_GET['num'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '' || $user2 === '' || $num === '') {
     jsonReturn(-1, '参数不完整');
@@ -20,19 +20,13 @@ if ($appid === '' || $user === '' || $pass === '' || $user2 === '' || $num === '
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 if (!is_numeric($num) || intval($num) <= 0) {
     jsonReturn(-1, '转账金额必须为正数');
     exit;
@@ -47,19 +41,15 @@ if ($user === $user2) {
 $usersj = safeFilter($appid) . 'user';
 
 // 查找转出用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$fromUser = $result->fetch_assoc();
-$stmt->close();
-
+$fromUser = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $fromUser['pass']) {
+if (!verifyPassHash($pass, $fromUser['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -72,17 +62,13 @@ if ($fromUser['fjtime'] > time()) {
 }
 
 // 查找转入用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user2);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user2]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '目标用户不存在');
     exit;
 }
-$toUser = $result->fetch_assoc();
-$stmt->close();
-
+$toUser = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 检查余额
 $fee = max(1, intval($num * 0.05)); // 5%手续费，最低1金币
 $totalDeduct = $num + $fee;
@@ -93,26 +79,20 @@ if (intval($fromUser['jb']) < $totalDeduct) {
 }
 
 // 扣除转出用户金币
-$con->begin_transaction();
+$db->beginTransaction();
 try {
     $newFromCoin = intval($fromUser['jb']) - $totalDeduct;
-    $stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-    $stmt->bind_param('is', $newFromCoin, $user);
-    $stmt->execute();
-    $stmt->close();
-
+    $stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+    $stmt->execute([$newFromCoin, $user]);
     // 增加转入用户金币
     $newToCoin = intval($toUser['jb']) + $num;
-    $stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-    $stmt->bind_param('is', $newToCoin, $user2);
-    $stmt->execute();
-    $stmt->close();
-
-    $con->commit();
+    $stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+    $stmt->execute([$newToCoin, $user2]);
+    $db->commit();
 
     addLog($appid, 'coin_transfer', "用户 $user 向 $user2 转账 {$num} 金币，手续费 {$fee} 金币");
     jsonReturn(1, '转账成功，向用户' . $user2 . '转账' . $num . '金币，手续费' . $fee . '金币');
 } catch (Exception $e) {
-    $con->rollback();
+    $db->rollback();
     jsonReturn(-1, '转账失败');
 }

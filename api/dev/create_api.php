@@ -10,7 +10,7 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
 
 if (empty($user) || empty($pass) || empty($name)) {
@@ -48,6 +48,9 @@ $stmt = $db->prepare('INSERT INTO api_list (appid, user, name, secret_key, time,
 $result = $stmt->execute([$appid, $user, $name, $secretKey, $now]);
 
 if ($result) {
+    // 确保用户表存在
+    ensureUserTables($appid);
+
     // 更新开发者API数量
     $stmt = $db->prepare('UPDATE developers SET api_count = api_count + 1 WHERE user = ?');
     $stmt->execute([$user]);

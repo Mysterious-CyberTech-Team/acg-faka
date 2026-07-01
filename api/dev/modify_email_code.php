@@ -10,7 +10,8 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
+$email = safeFilter($_POST['email'] ?? $_GET['email'] ?? '');
 
 if (empty($user) || empty($pass)) {
     jsonReturn(400, '请填写完整信息');
@@ -20,11 +21,13 @@ $dev = verifyDeveloper($user, $pass);
 
 $db = getDB();
 
-// 获取当前邮箱
-$stmt = $db->prepare('SELECT email FROM developers WHERE user = ?');
-$stmt->execute([$user]);
-$row = $stmt->fetch();
-$email = $row['email'];
+// 如果未提供新邮箱，使用当前数据库中的邮箱
+if (empty($email)) {
+    $stmt = $db->prepare('SELECT email FROM developers WHERE user = ?');
+    $stmt->execute([$user]);
+    $row = $stmt->fetch();
+    $email = $row['email'] ?? '';
+}
 
 if (empty($email)) {
     jsonReturn(400, '当前账号未绑定邮箱');

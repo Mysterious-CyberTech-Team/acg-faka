@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $title = safeFilter($_REQUEST['title'] ?? '');
 $content = safeFilter($_REQUEST['content'] ?? '');
@@ -34,10 +34,7 @@ $db = getDB();
 // 发送通知
 $time = time();
 $stmt = $db->prepare("INSERT INTO `api_notification` (`appid`, `title`, `content`, `user`, `create_time`) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('ssssi', $appid, $title, $content, $target_user, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $title, $content, $target_user, $time]);
 $targetDesc = empty($target_user) ? '全部用户' : "用户 {$target_user}";
 addLog($user, 'send_notification', "开发者 {$user} 向API {$appid} 的{$targetDesc}发送了通知: {$title}");
 jsonReturn(200, '通知发送成功');

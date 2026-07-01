@@ -8,7 +8,7 @@
 require '../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $file = safeFilter($_POST['file'] ?? $_GET['file'] ?? '');
 
@@ -32,9 +32,6 @@ $db = getDB();
 
 // 删除托管文件
 $stmt = $db->prepare("DELETE FROM api_file WHERE appid = ? AND filename = ?");
-$stmt->bind_param('ss', $appid, $file);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $file]);
 addLog($user, 'file_delete', "删除文件: {$file}");
 jsonReturn(200, '删除成功');

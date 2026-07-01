@@ -10,7 +10,7 @@ header('Content-Type:application/json;charset=utf-8');
 
 $appid = $_REQUEST['appid'] ?? '';
 $user = $_REQUEST['user'] ?? '';
-$pass = $_REQUEST['pass'] ?? '';
+$pass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 
 if ($appid === '' || $user === '' || $pass === '') {
     jsonReturn(-1, '参数不完整');
@@ -18,42 +18,32 @@ if ($appid === '' || $user === '' || $pass === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 检查签到开关
-if ($api['qd'] !== 'true') {
-    jsonReturn(0, $api['qdxx']);
+if ($api['sign_open'] != 1) {
+    jsonReturn(0, $api['sign_msg']);
     exit;
 }
 
 $usersj = safeFilter($appid) . 'user';
 
 // 验证用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '账号不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 // 验证密码
-if ($pass !== $userRow['pass']) {
+if (!verifyPassHash($pass, $userRow['pass'])) {
     jsonReturn(-1, '密码错误');
     exit;
 }
@@ -73,20 +63,11 @@ if ($userRow['sign_date'] === $today) {
 }
 
 // 计算签到奖励
-$reward = intval($api['qb']);
-$isVip = ($userRow['viptime'] > time());
-if ($isVip) {
-    // VIP签到倍数
-    $vipBs = isset($api['vip_sign_bs']) ? intval($api['vip_sign_bs']) : 1;
-    $reward = $reward * $vipBs;
-}
+$reward = intval($api['sign_coin']);
 
 // 更新金币和签到日期
 $newCoin = intval($userRow['jb']) + $reward;
-$stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ?, `sign_date` = ? WHERE `user` = ?");
-$stmt->bind_param('iss', $newCoin, $today, $user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ?, `sign_date` = ? WHERE `user` = ?");
+$stmt->execute([$newCoin, $today, $user]);
 addLog($appid, 'sign', "用户 $user 签到，获得 {$reward} 金币");
 jsonReturn(1, '签到成功，获得了' . $reward . '个金币奖励');

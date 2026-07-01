@@ -214,16 +214,98 @@ function verifyApiOwner($appid, $user)
 function verifyApiUser($appid, $user, $pass)
 {
     $db = getDB();
-    $stmt = $db->prepare("SELECT * FROM api_users WHERE appid = ? AND `user` = ? LIMIT 1");
-    $stmt->execute([$appid, $user]);
+    $appidFiltered = safeFilter($appid);
+    $table = $appidFiltered . 'user';
+    $stmt = $db->prepare("SELECT * FROM `{$table}` WHERE `user` = ? LIMIT 1");
+    $stmt->execute([$user]);
     $row = $stmt->fetch();
     if (!$row) {
         return false;
     }
     if (password_verify($pass, $row['pass']) || $pass === $row['pass']) {
+        // 映射旧列名到新列名，保持调用方兼容
+        $row['coin'] = intval($row['jb'] ?? 0);
+        $row['status'] = ((int)($row['fjtime'] ?? 0) > time()) ? 0 : 1;
         return $row;
     }
     return false;
+}
+
+// ============================================================
+// verifyPassHash() - 验证密码(兼容bcrypt与历史明文)
+// 返回 true 表示密码匹配
+// ============================================================
+function verifyPassHash($input, $stored)
+{
+    if (password_verify($input, $stored)) {
+        return true;
+    }
+    // 兼容历史明文密码
+    if ($input === $stored) {
+        return true;
+    }
+    return false;
+}
+
+// ============================================================
+// upgradePassIfPlain() - 如果匹配的是明文密码,自动升级为bcrypt
+// 在 verifyPassHash() 返回 true 后调用此函数
+// $db: PDO实例, $table: 表名, $userCol: 用户列值, $passCol: 密码列名, $input: 用户输入密码
+// ============================================================
+function upgradePassIfPlain($db, $table, $user, $input, $stored)
+{
+    // 只有明文密码才需要升级(bcrypt哈希开头是 $2y$ 或 $2a$)
+    if (!empty($stored) && $stored[0] === '$') {
+        return; // 已经是bcrypt,无需升级
+    }
+    $hash = password_hash($input, PASSWORD_DEFAULT);
+    $stmt = $db->prepare("UPDATE `$table` SET `pass` = ? WHERE `user` = ?");
+    $stmt->execute([$hash, $user]);
+}
+
+// ============================================================
+// ensureUserTables() - 确保API的用户表存在(自动建表)
+// ============================================================
+function ensureUserTables($appid)
+{
+    $db = getDB();
+    $appidFiltered = safeFilter($appid);
+    $userTable = $appidFiltered . 'user';
+    $yzmTable  = $appidFiltered . 'YZM';
+
+    // 创建用户表
+    $db->exec("CREATE TABLE IF NOT EXISTS `{$userTable}` (
+        `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+        `user` varchar(50) NOT NULL COMMENT '账号',
+        `pass` varchar(255) NOT NULL COMMENT '密码(bcrypt)',
+        `email` varchar(100) NOT NULL COMMENT '邮箱',
+        `QQ` varchar(20) NOT NULL DEFAULT '' COMMENT 'QQ号',
+        `name` varchar(50) NOT NULL DEFAULT '' COMMENT '昵称',
+        `portrait` varchar(255) NOT NULL DEFAULT '' COMMENT '头像',
+        `jb` int(11) NOT NULL DEFAULT '0' COMMENT '金币',
+        `qm` varchar(255) NOT NULL DEFAULT '' COMMENT '签名',
+        `viptime` int(11) NOT NULL DEFAULT '0' COMMENT 'VIP到期时间戳',
+        `exp` int(11) NOT NULL DEFAULT '0' COMMENT '经验值',
+        `sign_date` varchar(10) NOT NULL DEFAULT '' COMMENT '签到日期',
+        `fjtime` int(11) NOT NULL DEFAULT '0' COMMENT '封禁到期时间戳',
+        `zctime` datetime NOT NULL COMMENT '注册时间',
+        `title` varchar(255) NOT NULL DEFAULT '' COMMENT '称号',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `user` (`user`),
+        UNIQUE KEY `email` (`email`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='应用用户表';");
+
+    // 创建验证码表
+    $db->exec("CREATE TABLE IF NOT EXISTS `{$yzmTable}` (
+        `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+        `email` varchar(100) NOT NULL COMMENT '邮箱',
+        `yzm` varchar(10) NOT NULL COMMENT '验证码',
+        `zt` varchar(5) NOT NULL DEFAULT 'false' COMMENT '是否已使用',
+        `time` int(11) NOT NULL COMMENT '时间戳',
+        PRIMARY KEY (`id`),
+        KEY `email` (`email`),
+        KEY `email_yzm` (`email`, `yzm`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='应用验证码表';");
 }
 
 // ============================================================

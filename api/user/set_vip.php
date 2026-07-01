@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 $time = $_REQUEST['time'] ?? '';
@@ -20,8 +20,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '' |
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -45,20 +43,14 @@ if ($timestamp === false) {
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-if ($stmt->get_result()->num_rows === 0) {
+$stmt = $db->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$stmt->close();
-
 // 更新VIP时间
-$stmt = $con->prepare("UPDATE `$usersj` SET `viptime` = ? WHERE `user` = ?");
-$stmt->bind_param('is', $timestamp, $target_user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `viptime` = ? WHERE `user` = ?");
+$stmt->execute([$timestamp, $target_user]);
 addLog($appid, 'set_vip', "开发者 $devUser 设置用户 $target_user VIP到期时间为 $time");
 jsonReturn(1, '用户VIP时间修改成功，到期时间：' . $time);

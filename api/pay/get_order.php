@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user    = isset($_POST['user']) ? safeFilter($_POST['user']) : '';
-$pass    = isset($_POST['pass']) ? safeFilter($_POST['pass']) : '';
+$pass    = isset($_POST['pass']) ? trim($_POST['pass']) : '';
 $orderNo = isset($_POST['order_no']) ? safeFilter($_POST['order_no']) : '';
 
 // 参数校验
@@ -28,12 +28,9 @@ if (!$dev) {
 
 // 查询订单
 $db   = getDB();
-$stmt = $db->prepare("SELECT * FROM pay_orders WHERE order_no = ? AND user = ? LIMIT 1");
-$stmt->bind_param('ss', $orderNo, $user);
-$stmt->execute();
-$result = $stmt->get_result();
-
-if (!$order = $result->fetch_assoc()) {
+$stmt = $db->prepare("SELECT * FROM pay_order WHERE order_no = ? AND user = ? LIMIT 1");
+$stmt->execute([$orderNo, $user]);
+if (!$order = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     jsonReturn(-1, '订单不存在');
 }
 

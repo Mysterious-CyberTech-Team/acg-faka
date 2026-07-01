@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $key = safeFilter($_POST['key'] ?? $_GET['key'] ?? '');
 
@@ -36,11 +36,9 @@ $db = getDB();
 
 // 获取所有商品图片用于清理
 $stmt = $db->prepare("SELECT img FROM api_shop WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt->execute([$appid]);
 $imgs = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     if (!empty($row['img'])) {
         $imgs[] = $row['img'];
     }
@@ -48,10 +46,9 @@ while ($row = $result->fetch_assoc()) {
 
 // 删除所有商品
 $stmt = $db->prepare("DELETE FROM api_shop WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
+$stmt->execute([$appid]);
 
-$deletedCount = $stmt->affected_rows;
+$deletedCount = $stmt->rowCount();
 
 // 清理图片文件
 foreach ($imgs as $img) {

@@ -12,7 +12,7 @@ header('Content-Type: application/json; charset=utf-8');
 $email = safeFilter($_POST['email'] ?? $_GET['email'] ?? '');
 $code = safeFilter($_POST['code'] ?? $_GET['code'] ?? '');
 // 兼容前端字段名 newpass / new_pass
-$new_pass = safeFilter($_POST['newpass'] ?? $_POST['new_pass'] ?? $_GET['newpass'] ?? $_GET['new_pass'] ?? '');
+$new_pass = trim($_POST['newpass'] ?? $_POST['new_pass'] ?? $_GET['newpass'] ?? $_GET['new_pass'] ?? '');
 
 if (empty($email) || empty($code) || empty($new_pass)) {
     jsonReturn(400, '请填写完整信息');

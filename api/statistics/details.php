@@ -30,17 +30,12 @@ if ($type === 'monthstart' || $type === 'monthlyreg') {
     // 日度数据，查询最近30天
     $stmt = $db->prepare("SELECT `date`, `count` as data FROM `api_statistics` WHERE `appid` = ? AND `type` = ? ORDER BY `date` DESC LIMIT 30");
 }
-$stmt->bind_param('ss', $appid, $type);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid, $type]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'time' => $row['date'],
         'data' => intval($row['data']),
     ];
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', ['list' => $list]);

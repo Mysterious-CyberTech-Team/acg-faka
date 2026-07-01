@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $key = safeFilter($_POST['key'] ?? $_GET['key'] ?? '');
 $dense = safeFilter($_POST['dense'] ?? $_GET['dense'] ?? '');
@@ -37,19 +37,16 @@ $db = getDB();
 
 // 检查卡密是否存在且属于该API
 $stmt = $db->prepare("SELECT id FROM api_km WHERE appid = ? AND km = ? LIMIT 1");
-$stmt->bind_param('ss', $appid, $dense);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $dense]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '卡密不存在');
 }
 
 // 删除卡密
 $stmt = $db->prepare("DELETE FROM api_km WHERE appid = ? AND km = ?");
-$stmt->bind_param('ss', $appid, $dense);
-$stmt->execute();
+$stmt->execute([$appid, $dense]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, '删除卡密', "开发者 {$user} 删除API {$appid} 卡密: {$dense}");
     jsonReturn(200, '卡密删除成功');
 } else {

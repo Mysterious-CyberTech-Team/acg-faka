@@ -16,29 +16,21 @@ if ($appid === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 检查API是否存在
-$stmt = $con->prepare("SELECT * FROM `api` WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `api_list` WHERE appid = ?");
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, 'API不存在');
     exit;
 }
-$stmt->close();
-
 $usersj = safeFilter($appid) . 'user';
 
 // 获取金币排行榜前50名
-$stmt = $con->prepare("SELECT `user`,`name`,`jb` FROM `$usersj` ORDER BY CAST(`jb` AS SIGNED) DESC LIMIT 50");
+$stmt = $db->prepare("SELECT `user`,`name`,`jb` FROM `$usersj` ORDER BY CAST(`jb` AS SIGNED) DESC LIMIT 50");
 $stmt->execute();
-$result = $stmt->get_result();
-
 $rankList = [];
 $rank = 1;
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $rankList[] = [
         'rank' => $rank,
         'user' => $row['user'],
@@ -47,6 +39,4 @@ while ($row = $result->fetch_assoc()) {
     ];
     $rank++;
 }
-$stmt->close();
-
 jsonReturn(1, '获取成功', ['list' => $rankList]);

@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user    = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass    = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass    = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $title   = safeFilter($_POST['title'] ?? $_GET['title'] ?? '');
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
 $coin    = floatval($_POST['coin'] ?? $_GET['coin'] ?? 0);

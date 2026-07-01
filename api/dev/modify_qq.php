@@ -10,7 +10,7 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $qq = safeFilter($_POST['QQ'] ?? $_GET['QQ'] ?? '');
 
 if (empty($user) || empty($pass) || empty($qq)) {

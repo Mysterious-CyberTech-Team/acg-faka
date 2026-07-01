@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_email = $_REQUEST['target_email'] ?? '';
 $title = $_REQUEST['title'] ?? '';
@@ -21,8 +21,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_email === '' 
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {

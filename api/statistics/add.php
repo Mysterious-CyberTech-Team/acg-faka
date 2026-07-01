@@ -19,21 +19,12 @@ $db = getDB();
 // 记录启动数据 - 总启动数(+1)
 $today = date('Y-m-d');
 $stmt = $db->prepare("INSERT INTO `api_statistics` (`appid`, `type`, `date`, `count`) VALUES (?, 'startup', ?, 1) ON DUPLICATE KEY UPDATE `count` = `count` + 1");
-$stmt->bind_param('ss', $appid, $today);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $today]);
 // 日启动数(+1)
 $stmt = $db->prepare("INSERT INTO `api_statistics` (`appid`, `type`, `date`, `count`) VALUES (?, 'daystart', ?, 1) ON DUPLICATE KEY UPDATE `count` = `count` + 1");
-$stmt->bind_param('ss', $appid, $today);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $today]);
 // 月启动数(+1)
 $month = date('Y-m');
 $stmt = $db->prepare("INSERT INTO `api_statistics` (`appid`, `type`, `date`, `count`) VALUES (?, 'monthstart', ?, 1) ON DUPLICATE KEY UPDATE `count` = `count` + 1");
-$stmt->bind_param('ss', $appid, $month);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $month]);
 jsonReturn(200, '记录成功');

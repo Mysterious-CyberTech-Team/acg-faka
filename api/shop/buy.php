@@ -9,7 +9,7 @@ require '../../config.php';
 
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $id = intval($_POST['id'] ?? $_GET['id'] ?? 0);
 
 if (empty($appid) || empty($user) || empty($pass) || empty($id)) {
@@ -20,13 +20,11 @@ $db = getDB();
 
 // 检查商城开关
 $stmt = $db->prepare("SELECT shop_open, shop_msg FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, 'API不存在');
 }
-$apiInfo = $result->fetch_assoc();
+$apiInfo = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($apiInfo['shop_open'] != 1) {
     jsonReturn(400, $apiInfo['shop_msg']);
 }
@@ -44,13 +42,11 @@ if ($apiUser['status'] != 1) {
 
 // 获取商品信息
 $stmt = $db->prepare("SELECT * FROM api_shop WHERE id = ? AND appid = ? AND status = 1 LIMIT 1");
-$stmt->bind_param('is', $id, $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$id, $appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '商品不存在或已下架');
 }
-$shop = $result->fetch_assoc();
+$shop = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 // 检查库存
 if ($shop['stock'] <= 0) {
@@ -69,22 +65,22 @@ if ($apiUser['coin'] < $price) {
     jsonReturn(400, '金币不足，需要' . $price . '金币');
 }
 
+$usersj = safeFilter($appid) . 'user';
+
 // 开始事务
-$db->begin_transaction();
+$db->beginTransaction();
 
 try {
     // 扣除用户金币
     $newCoin = $apiUser['coin'] - $price;
-    $stmt = $db->prepare("UPDATE api_users SET coin = ? WHERE appid = ? AND user = ?");
-    $stmt->bind_param('iss', $newCoin, $appid, $user);
-    $stmt->execute();
+    $stmt = $db->prepare("UPDATE `{$usersj}` SET `jb` = ? WHERE `user` = ?");
+    $stmt->execute([$newCoin, $user]);
 
     // 减少库存，增加销量
     $newStock = $shop['stock'] - 1;
     $newSold = $shop['sold'] + 1;
     $stmt = $db->prepare("UPDATE api_shop SET stock = ?, sold = ? WHERE id = ? AND appid = ?");
-    $stmt->bind_param('iiss', $newStock, $newSold, $id, $appid);
-    $stmt->execute();
+    $stmt->execute([$newStock, $newSold, $id, $appid]);
 
     // 发货处理
     $deliverContent = '';
@@ -100,9 +96,8 @@ try {
             $currentVip = intval($apiUser['viptime']);
             $baseTime = ($currentVip > time()) ? $currentVip : time();
             $newVipTime = $baseTime + $vipDays * 86400;
-            $stmt = $db->prepare("UPDATE api_users SET viptime = ? WHERE appid = ? AND user = ?");
-            $stmt->bind_param('iss', $newVipTime, $appid, $user);
-            $stmt->execute();
+            $stmt = $db->prepare("UPDATE `{$usersj}` SET `viptime` = ? WHERE `user` = ?");
+            $stmt->execute([$newVipTime, $user]);
             $deliverContent = "VIP {$vipDays}天，到期时间：" . date('Y-m-d H:i:s', $newVipTime);
             break;
 
@@ -130,8 +125,7 @@ try {
     // 记录购买
     $time = date('Y-m-d H:i:s');
     $stmt = $db->prepare("INSERT INTO api_purchase (appid, user, shop_id, title, content, img, coin, link, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param('ssisssiss', $appid, $user, $id, $shop['name'], $deliverContent, $shop['img'], $price, $deliverLink, $time);
-    $stmt->execute();
+    $stmt->execute([$appid, $user, $id, $shop['name'], $deliverContent, $shop['img'], $price, $deliverLink, $time]);
 
     $db->commit();
     jsonReturn(200, '购买成功', ['content' => $deliverContent, 'link' => $deliverLink, 'coin' => $price]);

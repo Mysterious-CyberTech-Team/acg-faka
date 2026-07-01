@@ -17,15 +17,12 @@ if (empty($appid) || empty($id)) {
 $db = getDB();
 
 $stmt = $db->prepare("SELECT id, name, price, stock, sold, type, tips, discount, introduce, img, link, status, create_time FROM api_shop WHERE appid = ? AND id = ? AND status = 1 LIMIT 1");
-$stmt->bind_param('si', $appid, $id);
-$stmt->execute();
-$result = $stmt->get_result();
-
-if ($result->num_rows === 0) {
+$stmt->execute([$appid, $id]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, '商品不存在或已下架');
 }
 
-$row = $result->fetch_assoc();
+$row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
 jsonReturn(200, '获取成功', [
     'id' => $row['id'],

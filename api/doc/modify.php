@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $id = intval($_REQUEST['id'] ?? 0);
 $title = safeFilter($_REQUEST['title'] ?? '');
@@ -34,10 +34,9 @@ $db = getDB();
 // 修改文档
 $time = date('Y-m-d H:i:s');
 $stmt = $db->prepare("UPDATE `api_doc` SET `title` = ?, `content` = ?, `update_time` = ? WHERE `id` = ? AND `appid` = ?");
-$stmt->bind_param('sssds', $title, $content, $time, $id, $appid);
-$stmt->execute();
+$stmt->execute([$title, $content, $time, $id, $appid]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, 'modify_doc', "开发者 {$user} 修改了API {$appid} 的文档ID {$id}");
     jsonReturn(200, '文档修改成功');
 } else {

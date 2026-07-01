@@ -14,8 +14,8 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user    = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass    = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
-$newpass = safeFilter($_POST['newpass'] ?? $_GET['newpass'] ?? '');
+$pass    = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
+$newpass = trim($_POST['newpass'] ?? $_GET['newpass'] ?? '');
 
 if (empty($user) || empty($pass) || empty($newpass)) {
     jsonReturn(400, '缺少必要参数');

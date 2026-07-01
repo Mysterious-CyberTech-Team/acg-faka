@@ -10,11 +10,11 @@ require '../../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 // 旧密码: 优先取用户输入的 oldpass, 兼容会话注入的 pass
-$oldpass = safeFilter($_POST['oldpass'] ?? $pass);
+$oldpass = trim($_POST['oldpass'] ?? $pass);
 // 新密码: 兼容前端字段名 newpass / password
-$newpass = safeFilter($_POST['newpass'] ?? $_POST['password'] ?? $_GET['newpass'] ?? $_GET['password'] ?? '');
+$newpass = trim($_POST['newpass'] ?? $_POST['password'] ?? $_GET['newpass'] ?? $_GET['password'] ?? '');
 
 if (empty($user) || empty($oldpass) || empty($newpass)) {
     jsonReturn(400, '请填写完整信息');

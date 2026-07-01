@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $shopname = safeFilter($_POST['shopname'] ?? $_GET['shopname'] ?? '');
 $price = intval($_POST['price'] ?? $_GET['price'] ?? 0);
@@ -37,10 +37,9 @@ $time = date('Y-m-d H:i:s');
 
 // 添加自定义类型商品，库存默认为-1表示无限
 $stmt = $db->prepare("INSERT INTO api_shop (appid, name, price, stock, type, tips, discount, introduce, img, create_time) VALUES (?, ?, ?, -1, 'custom', '', 1.00, '', '', ?)");
-$stmt->bind_param('ssis', $appid, $shopname, $price, $time);
-$stmt->execute();
+$stmt->execute([$appid, $shopname, $price, $time]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, '添加自定义商品', "开发者 {$user} 在API {$appid} 添加自定义商品: {$shopname}");
     jsonReturn(200, '自定义商品添加成功');
 } else {

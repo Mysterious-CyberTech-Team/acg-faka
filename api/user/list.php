@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 
 if ($devUser === '' || $devPass === '' || $appid === '') {
@@ -18,8 +18,6 @@ if ($devUser === '' || $devPass === '' || $appid === '') {
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -36,12 +34,10 @@ if (!$ownerInfo) {
 $usersj = safeFilter($appid) . 'user';
 
 // 获取用户列表
-$stmt = $con->prepare("SELECT * FROM `$usersj` ORDER BY `id` DESC");
+$stmt = $db->prepare("SELECT * FROM `$usersj` ORDER BY `id` DESC");
 $stmt->execute();
-$result = $stmt->get_result();
-
 $userList = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $vip = ($row['viptime'] > time()) ? 'true' : 'false';
     $viptime = date('Y-m-d H:i:s', $row['viptime']);
     $ban = ($row['fjtime'] > time()) ? 'true' : 'false';
@@ -64,8 +60,6 @@ while ($row = $result->fetch_assoc()) {
         'bantime' => $bantime,
     ];
 }
-$stmt->close();
-
 if (empty($userList)) {
     jsonReturn(-1, '暂无用户');
 } else {

@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 $id = intval($_REQUEST['id'] ?? 0);
 $reply = safeFilter($_REQUEST['reply'] ?? '');
@@ -33,10 +33,9 @@ $db = getDB();
 // 回复反馈
 $replyTime = date('Y-m-d H:i:s');
 $stmt = $db->prepare("UPDATE `api_feedback` SET `reply` = ?, `status` = 1, `reply_time` = ? WHERE `id` = ? AND `appid` = ?");
-$stmt->bind_param('ssis', $reply, $replyTime, $id, $appid);
-$stmt->execute();
+$stmt->execute([$reply, $replyTime, $id, $appid]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, 'reply_feedback', "开发者 {$user} 回复了API {$appid} 的反馈ID {$id}");
     jsonReturn(200, '回复成功');
 } else {

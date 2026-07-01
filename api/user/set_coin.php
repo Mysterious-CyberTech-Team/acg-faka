@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 $type = $_REQUEST['type'] ?? '';
@@ -21,8 +21,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '' |
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -45,26 +43,19 @@ $value = intval($value);
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 $currentCoin = intval($userRow['jb']);
 
 if ($type === 'plus') {
     $newCoin = $currentCoin + $value;
-    $stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-    $stmt->bind_param('is', $newCoin, $target_user);
-    $stmt->execute();
-    $stmt->close();
-
+    $stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+    $stmt->execute([$newCoin, $target_user]);
     addLog($appid, 'set_coin', "开发者 $devUser 为用户 $target_user 增加了 {$value} 金币");
     jsonReturn(1, '已为用户添加了' . $value . '个金币，当前金币：' . $newCoin);
 } elseif ($type === 'reduce') {
@@ -73,11 +64,8 @@ if ($type === 'plus') {
         exit;
     }
     $newCoin = $currentCoin - $value;
-    $stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-    $stmt->bind_param('is', $newCoin, $target_user);
-    $stmt->execute();
-    $stmt->close();
-
+    $stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+    $stmt->execute([$newCoin, $target_user]);
     addLog($appid, 'set_coin', "开发者 $devUser 为用户 $target_user 减少了 {$value} 金币");
     jsonReturn(1, '已为用户扣除了' . $value . '个金币，剩余金币：' . $newCoin);
 } else {

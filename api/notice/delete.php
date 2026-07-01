@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -25,11 +25,8 @@ $db = getDB();
 
 // 删除指定API的公告
 $stmt = $db->prepare("DELETE FROM `api_notice` WHERE `appid` = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$affected = $stmt->affected_rows;
-$stmt->close();
-
+$stmt->execute([$appid]);
+$affected = $stmt->rowCount();
 if ($affected > 0) {
     addLog($user, 'delete_notice', "管理员 {$user} 删除了API {$appid} 的公告");
     jsonReturn(200, '公告删除成功');

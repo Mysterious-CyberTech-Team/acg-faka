@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $target_user = safeFilter($_POST['target_user'] ?? $_GET['target_user'] ?? '');
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
@@ -33,9 +33,6 @@ $db = getDB();
 // 管理员回复消息
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_online_msg (appid, user, content, is_admin, create_time) VALUES (?, ?, ?, 1, ?)");
-$stmt->bind_param('sssi', $appid, $target_user, $content, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $target_user, $content, $time]);
 addLog($user, 'online_reply', "回复用户 {$target_user}: {$content}");
 jsonReturn(200, '回复成功');

@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 
@@ -19,8 +19,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '') 
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -37,17 +35,13 @@ if (!$ownerInfo) {
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt = $db->prepare("SELECT * FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$userRow = $result->fetch_assoc();
-$stmt->close();
-
+$userRow = $stmt->fetch(\PDO::FETCH_ASSOC);
 $vip = ($userRow['viptime'] > time()) ? 'true' : 'false';
 $viptime = date('Y-m-d H:i:s', $userRow['viptime']);
 $ban = ($userRow['fjtime'] > time()) ? 'true' : 'false';

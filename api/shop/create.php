@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $key = safeFilter($_POST['key'] ?? $_GET['key'] ?? '');
 $name = safeFilter($_POST['name'] ?? $_GET['name'] ?? '');
@@ -87,10 +87,9 @@ $db = getDB();
 $time = date('Y-m-d H:i:s');
 
 $stmt = $db->prepare("INSERT INTO api_shop (appid, name, price, stock, type, tips, discount, introduce, img, create_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-$stmt->bind_param('ssisssdsss', $appid, $name, $coin, $stock, $type, $tips, $fracture, $introduce, $img, $time);
-$stmt->execute();
+$stmt->execute([$appid, $name, $coin, $stock, $type, $tips, $fracture, $introduce, $img, $time]);
 
-if ($stmt->affected_rows > 0) {
+if ($stmt->rowCount() > 0) {
     addLog($user, '创建商品', "开发者 {$user} 在API {$appid} 创建商品: {$name}");
     jsonReturn(200, '商品创建成功');
 } else {

@@ -12,7 +12,7 @@
 require '../../config.php';
 
 $user  = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass  = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass  = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $page  = max(1, intval($_POST['page'] ?? $_GET['page'] ?? 1));
 $limit = max(1, min(100, intval($_POST['limit'] ?? $_GET['limit'] ?? 20)));
 

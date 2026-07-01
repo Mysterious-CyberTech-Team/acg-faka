@@ -13,7 +13,7 @@
 require '../../config.php';
 
 $user = isset($_POST['user']) ? safeFilter($_POST['user']) : '';
-$pass = isset($_POST['pass']) ? safeFilter($_POST['pass']) : '';
+$pass = isset($_POST['pass']) ? trim($_POST['pass']) : '';
 
 // 参数校验
 if (empty($user) || empty($pass)) {

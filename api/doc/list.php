@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_REQUEST['user'] ?? '');
-$pass = safeFilter($_REQUEST['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_REQUEST['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -30,12 +30,9 @@ $db = getDB();
 
 // 获取文档列表
 $stmt = $db->prepare("SELECT `id`, `title`, `content`, `create_time`, `update_time` FROM `api_doc` WHERE `appid` = ? ORDER BY `id` DESC");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid]);
 $list = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $list[] = [
         'id'      => $row['id'],
         'title'   => $row['title'],
@@ -44,6 +41,4 @@ while ($row = $result->fetch_assoc()) {
         'modify'  => $row['update_time'],
     ];
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', ['list' => $list]);

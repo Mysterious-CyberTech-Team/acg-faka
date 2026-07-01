@@ -25,12 +25,15 @@
     if (t) t.onclick = function () { n.classList.toggle('open'); };
     var lo = document.getElementById('navLogout');
     if (lo) lo.onclick = function (e) { e.preventDefault(); logout(); };
+    var sb = document.getElementById('sidebarToggle'), sd = document.querySelector('.sidebar');
+    if (sb && sd) sb.onclick = function () { sd.classList.toggle('open'); };
     document.querySelectorAll('.sidebar a').forEach(function (a) {
       a.onclick = function (e) {
         e.preventDefault();
         var page = a.getAttribute('data-page');
         if (page === 'logout') { logout(); return; }
         goto(page);
+        sd && sd.classList.remove('open');
       };
     });
   }
@@ -536,6 +539,7 @@
     site_name:          { label: '站点名称',     desc: '显示在浏览器标题和首页',           type: 'text' },
     site_url:           { label: '站点地址',     desc: '网站根URL(含http://, 末尾加/)',    type: 'text' },
     reg_open:           { label: '开放注册',     desc: '是否允许新开发者注册 (1=开启 0=关闭)', type: 'switch' },
+    yzm_open:           { label: '注册验证码',   desc: '开发者注册时是否需要邮箱验证码 (1=需要 0=不需要)', type: 'switch' },
     max_api_per_user:   { label: '每人应用上限', desc: '每个开发者最多可创建的API数量',     type: 'number' },
     default_reg_vip:    { label: '注册赠送VIP',  desc: '新注册开发者赠送的VIP天数',         type: 'number' },
     default_reg_coin:   { label: '注册赠送金币', desc: '新注册开发者赠送的金币数量',        type: 'number' },
@@ -558,7 +562,7 @@
       // 按分组渲染配置项(用卡片形式, 每个配置项都有中文标签和说明)
       var groups = {
         '站点设置':   ['site_name', 'site_url'],
-        '注册与用户': ['reg_open', 'max_api_per_user', 'default_reg_vip', 'default_reg_coin'],
+        '注册与用户': ['reg_open', 'yzm_open', 'max_api_per_user', 'default_reg_vip', 'default_reg_coin'],
         '版本与更新': ['version', 'edition', 'update_link', 'update_content'],
         '支付配置':   ['pay_id', 'pay_key', 'pay_url'],
         '其他':       ['random_sentences']

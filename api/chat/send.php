@@ -10,7 +10,7 @@ require '../../config.php';
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $mods = safeFilter($_POST['mods'] ?? $_GET['mods'] ?? '');
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $content = safeFilter($_POST['content'] ?? $_GET['content'] ?? '');
 
 if (empty($appid) || empty($user) || empty($pass) || empty($content)) {
@@ -21,15 +21,11 @@ $db = getDB();
 
 // 检查聊天开关
 $stmt = $db->prepare("SELECT chat_open FROM api_list WHERE appid = ? LIMIT 1");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-if ($result->num_rows === 0) {
+$stmt->execute([$appid]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(400, 'API不存在');
 }
-$api = $result->fetch_assoc();
-$stmt->close();
-
+$api = $stmt->fetch(\PDO::FETCH_ASSOC);
 if ($api['chat_open'] != 1) {
     jsonReturn(400, '聊天功能已关闭');
 }
@@ -54,8 +50,5 @@ if ($mods === 'admin') {
 // 插入聊天记录
 $time = time();
 $stmt = $db->prepare("INSERT INTO api_chat (appid, user, content, is_admin, create_time) VALUES (?, ?, ?, ?, ?)");
-$stmt->bind_param('sssis', $appid, $user, $content, $is_admin, $time);
-$stmt->execute();
-$stmt->close();
-
+$stmt->execute([$appid, $user, $content, $is_admin, $time]);
 jsonReturn(200, '发言成功');

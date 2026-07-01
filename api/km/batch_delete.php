@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 $key = safeFilter($_POST['key'] ?? $_GET['key'] ?? '');
 
@@ -36,10 +36,9 @@ $db = getDB();
 
 // 删除该API下所有卡密
 $stmt = $db->prepare("DELETE FROM api_km WHERE appid = ?");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
+$stmt->execute([$appid]);
 
-$deletedCount = $stmt->affected_rows;
+$deletedCount = $stmt->rowCount();
 
 addLog($user, '批量删除卡密', "开发者 {$user} 批量删除API {$appid} 下所有卡密，共 {$deletedCount} 张");
 jsonReturn(200, '批量删除成功', ['count' => $deletedCount]);

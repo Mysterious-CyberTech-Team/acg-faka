@@ -9,7 +9,7 @@ require '../../config.php';
 header('Content-Type:application/json;charset=utf-8');
 
 $devUser = $_REQUEST['user'] ?? '';
-$devPass = $_REQUEST['pass'] ?? '';
+$devPass = $_POST['pass'] ?? $_GET['pass'] ?? '';
 $appid = $_REQUEST['appid'] ?? '';
 $target_user = $_REQUEST['target_user'] ?? '';
 $coin = $_REQUEST['coin'] ?? '';
@@ -20,8 +20,6 @@ if ($devUser === '' || $devPass === '' || $appid === '' || $target_user === '' |
 }
 
 $db = getDB();
-$con = $db['conn'];
-
 // 验证开发者身份
 $devInfo = verifyDeveloper($devUser, $devPass);
 if (!$devInfo) {
@@ -44,20 +42,14 @@ $coin = intval($coin);
 $usersj = safeFilter($appid) . 'user';
 
 // 查找目标用户
-$stmt = $con->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
-$stmt->bind_param('s', $target_user);
-$stmt->execute();
-if ($stmt->get_result()->num_rows === 0) {
+$stmt = $db->prepare("SELECT `user` FROM `$usersj` WHERE `user` = ?");
+$stmt->execute([$target_user]);
+if ($stmt->rowCount() === 0) {
     jsonReturn(-1, '用户不存在');
     exit;
 }
-$stmt->close();
-
 // 直接设置金币
-$stmt = $con->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
-$stmt->bind_param('is', $coin, $target_user);
-$stmt->execute();
-$stmt->close();
-
+$stmt = $db->prepare("UPDATE `$usersj` SET `jb` = ? WHERE `user` = ?");
+$stmt->execute([$coin, $target_user]);
 addLog($appid, 'set_coin_direct', "开发者 $devUser 直接设置用户 $target_user 金币为 {$coin}");
 jsonReturn(1, '用户金币已设置为' . $coin);

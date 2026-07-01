@@ -25,14 +25,12 @@ if (!$api) {
 // 构建查询条件
 if (!empty($type) && in_array($type, ['vip', 'coin'])) {
     $stmt = $db->prepare("SELECT COUNT(*) as total FROM api_km WHERE appid = ? AND type = ? AND status = 0");
-    $stmt->bind_param('ss', $appid, $type);
+    $stmt->execute([$appid, $type]);
 } else {
     $stmt = $db->prepare("SELECT COUNT(*) as total FROM api_km WHERE appid = ? AND status = 0");
-    $stmt->bind_param('s', $appid);
+    $stmt->execute([$appid]);
 }
-$stmt->execute();
-$result = $stmt->get_result();
-$row = $result->fetch_assoc();
+$row = $stmt->fetch(\PDO::FETCH_ASSOC);
 $count = intval($row['total']);
 
 if ($count > 0) {

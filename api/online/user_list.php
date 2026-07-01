@@ -8,7 +8,7 @@
 require '../../config.php';
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -30,22 +30,15 @@ $db = getDB();
 
 // 获取有待回复消息的用户列表(用户发送的最后一条消息)
 $stmt = $db->prepare("SELECT DISTINCT user FROM api_online_msg WHERE appid = ? AND is_admin = 0");
-$stmt->bind_param('s', $appid);
-$stmt->execute();
-$result = $stmt->get_result();
-
+$stmt->execute([$appid]);
 $userList = [];
-while ($row = $result->fetch_assoc()) {
+while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
     $targetUser = $row['user'];
 
     // 获取该用户的最后一条消息
     $stmt2 = $db->prepare("SELECT * FROM api_online_msg WHERE appid = ? AND user = ? ORDER BY create_time DESC LIMIT 1");
-    $stmt2->bind_param('ss', $appid, $targetUser);
-    $stmt2->execute();
-    $res2 = $stmt2->get_result();
-    $lastMsg = $res2->fetch_assoc();
-    $stmt2->close();
-
+    $stmt2->execute([$appid, $targetUser]);
+    $lastMsg = $stmt->fetch(\PDO::FETCH_ASSOC);
     // 检查最后一条消息是否来自用户(未回复)
     if ($lastMsg && $lastMsg['is_admin'] == 0) {
         $userList[] = [
@@ -55,6 +48,4 @@ while ($row = $result->fetch_assoc()) {
         ];
     }
 }
-$stmt->close();
-
 jsonReturn(200, '获取成功', $userList);

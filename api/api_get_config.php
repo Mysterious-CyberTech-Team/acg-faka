@@ -10,7 +10,7 @@ require '../config.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $user = safeFilter($_POST['user'] ?? $_GET['user'] ?? '');
-$pass = safeFilter($_POST['pass'] ?? $_GET['pass'] ?? '');
+$pass = trim($_POST['pass'] ?? $_GET['pass'] ?? '');
 $appid = safeFilter($_POST['appid'] ?? $_GET['appid'] ?? '');
 
 if (empty($user) || empty($pass) || empty($appid)) {
@@ -18,7 +18,13 @@ if (empty($user) || empty($pass) || empty($appid)) {
 }
 
 $dev = verifyDeveloper($user, $pass);
-verifyApiOwner($user, $appid);
+if (!$dev) {
+    jsonReturn(401, '开发者账号或密码错误');
+}
+$api = verifyApiOwner($appid, $user);
+if (!$api) {
+    jsonReturn(403, '该API不属于当前开发者');
+}
 
 $db = getDB();
 
@@ -42,6 +48,8 @@ jsonReturn(200, '获取成功', [
     'reg_msg' => $row['reg_msg'],
     'reg_gift_coin' => $row['reg_gift_coin'],
     'reg_gift_vip' => $row['reg_gift_vip'],
+    'yzm_open' => $row['yzm_open'],
+    'yzm_msg' => $row['yzm_msg'],
     'sign_open' => $row['sign_open'],
     'sign_msg' => $row['sign_msg'],
     'sign_coin' => $row['sign_coin'],
